@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f5634">
+<title>Euchre</title>
+<meta name="claude:search" content="A playable euchre card game for one person against three computer players, with a computer partner across the table. You bid on trump, pick up or discard, and tap cards to play tricks, with score kept to 10. It looks like a green felt card table with cream playing cards. Options include stick the dealer and going alone; it plays like a classic Midwest trick-taking card game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--felt:light-dark(#156a43,#0d3f28);--felt2:light-dark(#0f5634,#08301e);--line:rgba(255,255,255,.16);--txt:#f4f1e6;--face:#fffdf6;--blk:#1b1b1b;--red:#c8102e;--hi:#ffd23f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(ellipse at 50% 40%,var(--felt),var(--felt2) 75%);color:var(--txt);font:16px/1.4 Barlow,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;cursor:pointer}
+.card{--cw:58px;width:var(--cw);aspect-ratio:5/7;border-radius:calc(var(--cw)*.1);background:var(--face);color:var(--blk);border:1px solid #d8d2c0;box-shadow:0 2px 6px rgba(0,0,0,.35);position:relative;padding:0;display:block;font-family:"Barlow Condensed",sans-serif;flex:none}
+.card.red{color:var(--red)}
+.card.art{background:#fff;border:0;border-radius:calc(var(--cw)*.05)} /* the traditional deck (#52): the art draws its own edge. No overflow clipping: labels such as Suggested sit outside the card */
+.card.art img{display:block;width:100%;height:100%;border-radius:inherit;pointer-events:none;user-select:none;-webkit-user-drag:none}
+.card .tl{position:absolute;left:8%;top:5%;font-size:calc(var(--cw)*.27);line-height:.95;font-weight:700;text-align:center}
+.card .pip{position:absolute;inset:0;display:grid;place-items:center;font-size:calc(var(--cw)*.5);padding-top:14%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Euchre">
+<meta name="euchre-build" content="425571d">
+</head>
+<body>
+<style>
+#app{max-width:560px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))} /* (#110) on a notched iPhone run from the Home Screen the page reaches under the status bar and home indicator; keep the table clear of both. Elsewhere the insets are 0 and the old padding stands */
+#game{flex:1;display:flex;flex-direction:column}#game .table{flex:1}#game[hidden],#learn[hidden],.info[hidden]{display:none}
+.tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;background:rgba(0,0,0,.25);border-radius:12px;padding:4px;margin-top:8px}
+.tab{min-height:40px;border:0;border-radius:9px;background:transparent;color:var(--txt);font-weight:700;font-size:16px}
+.tab.on{background:var(--face);color:#0f5634}
+#settings select{font:inherit;font-size:16px;min-height:40px;border-radius:8px;padding:0 8px}
+.top{display:flex;align-items:center;gap:10px;padding:2px 2px 6px;border-bottom:1px solid var(--line)}
+.top h1{font:700 26px/1.05 "Barlow Condensed",sans-serif;margin:0;letter-spacing:.5px}
+.sc{display:flex;gap:6px;margin-left:auto}
+.sc div{background:rgba(0,0,0,.22);border-radius:10px;padding:3px 8px;text-align:center;min-width:58px;display:flex;align-items:center;gap:5px}.scn{display:block}
+/* scoring cards (#42, #51): two real cards, one covering the other; the pips you can see are the score */
+.pc{display:block;position:relative;height:30px}.pc[hidden]{display:none}
+.skb{display:block;position:relative;height:100%}
+.sk{position:absolute;left:0;top:0;transform-style:preserve-3d;transform-origin:50% 50%}
+.sk .f,.sk .b{position:absolute;inset:0;width:100%;height:100%;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:6%/4.3%;box-shadow:0 1px 2px rgba(0,0,0,.4);display:block}
+.sk .b{transform:rotateY(180deg)}
+.sk b.f,.sk b.b{background:#fbf8ef;color:#1b1b1b;font:700 9px/1 Barlow,sans-serif;padding:1px}.sk b.f.r{color:#c8102e}.sk b.b{background:#9b1c2c}
+.sk b.b.lat{box-sizing:border-box;padding:0;border:var(--bm,1px) solid #fff;background:repeating-linear-gradient(45deg,#9b1c2c 0 1px,transparent 1px 3px),repeating-linear-gradient(-45deg,#9b1c2c 0 1px,transparent 1px 3px) #fff;background-clip:padding-box;box-shadow:0 0 0 .5px rgba(0,0,0,.55),0 1px 2px rgba(0,0,0,.4)} /* the deck's red lattice back, as the hands' backs (#109: the SVG back's pattern drew blank on an iPhone at small sizes) */
+.anim .sk{transition:transform .48s cubic-bezier(.35,.1,.25,1)} /* each frame sets its own duration (a slide clear is shorter) */
+.kn{display:flex;align-items:center;justify-content:center;gap:10px}.kpc{height:64px}
+/* the reveal in Play: the same cards, large, on a stage over the table (clear of the tabs, Settings and Next hand) */
+.pstage{grid-area:c;position:relative;align-self:stretch;display:flex;align-items:center;justify-content:center;gap:28px;pointer-events:none;z-index:6}
+.pst{display:none;flex-direction:column;align-items:center;gap:6px;padding:10px 14px 14px;border-radius:14px;background:rgba(0,0,0,.38);opacity:0;animation:stIn .25s ease forwards}
+.pst.on{display:flex}.pst small{font:700 15px Barlow,sans-serif}.pst .stc{display:block;height:120px}
+.pst .sk{transition:transform .48s cubic-bezier(.35,.1,.25,1)}
+@keyframes stIn{to{opacity:1}}
+/* the Settings preview of the chosen cards */
+.cprev{display:flex;gap:18px;align-items:flex-end;margin:2px 0 6px}.cprev figure{margin:0;text-align:center;font-size:13px}.cprev .pv{display:block;height:70px}
+.sc small{display:block;font-size:13px;opacity:.8}
+.sc .tgt{align-self:center;font-size:13px;opacity:.85;white-space:nowrap}.sc .tgt[hidden]{display:none}
+#settings .sh3{font:700 15px Barlow,system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;opacity:.8;margin:12px 0 2px}
+.how h3{font:700 19px Barlow,system-ui,sans-serif;margin:16px 0 4px}.how h3:first-child{margin-top:0}.how p,.how li{line-height:1.5}.how ul{padding-left:1.2em;margin:4px 0}
+.hs{font-weight:700}.hs.r{color:#c8102e}.hex{background:#f1ecdc;border-radius:10px;padding:8px 10px}
+.how .hr{list-style:none;padding:0}.how .hr li{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #e3dcc8}.how .hr li span{flex:1}.how .hr .tbtn{background:#0f5634;color:#fff;border:0;min-height:36px;padding:0 12px;border-radius:8px}
+.how b.on{color:#0f5634}.how b.off{color:#7a7468}
+.how1{border:2px solid var(--hi)}
+.bd.face{background:none;font-size:20px;padding:0 2px;line-height:1}
+.facepick{display:flex;align-items:center;justify-content:center;gap:6px;margin:2px 0 4px}.facepick[hidden]{display:none}.fpl{font-size:13px;opacity:.85;margin-right:2px}.fpb{background:rgba(0,0,0,.22);border:2px solid transparent;border-radius:10px;font-size:20px;min-width:40px;min-height:40px;padding:0}.fpb.on{border-color:var(--hi);background:rgba(255,210,63,.25)}
+.howl{background:none;border:0;color:var(--txt);text-decoration:underline;font:600 14px Barlow,system-ui,sans-serif;min-height:36px;padding:0 8px}
+#settings p.optn{margin:0 0 6px;padding:0}#settings p.optn:empty{display:none}
+.sc b{font:700 24px/1 "Barlow Condensed",sans-serif}
+.gear{background:rgba(0,0,0,.22);color:var(--txt);border:0;border-radius:10px;min-height:44px;min-width:44px;padding:0 9px;display:grid;place-items:center}
+.gear[aria-expanded="true"]{background:rgba(0,0,0,.4)}
+.info{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:6px 2px;opacity:.95}
+.info .r{color:#ff8b96}
+.info b{font-size:18px}
+/* trump (#78): a card-coloured chip with the suit large and named; "alone" as a badge */
+#info{align-items:center;flex-wrap:wrap;row-gap:4px}#info #tk{margin-left:auto}
+#info #trumpv,#info .tchip,#info .tchip span{white-space:normal}#trumpv{min-width:0;max-width:100%} /* a long name wraps inside the chip, never past the screen (PR #90 review) */
+.tchip{display:inline-flex;max-width:100%;min-width:0;align-items:center;gap:5px;background:var(--face);color:#1b1b1b;border-radius:10px;padding:2px 10px 2px 7px;font-size:15px;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.tchip b{font-size:16px}.tchip .tsu{font-size:26px;line-height:1;color:#1b1b1b}.tchip .tsu.r{color:var(--red)}
+.tchip .ttx{min-width:0;overflow-wrap:anywhere}.tchip .tby{font-weight:500}.tchip .tal{flex:none;white-space:nowrap!important;background:#0f5634;color:#fff;border-radius:6px;padding:0 6px;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.03em}
+.tnone{opacity:.8}
+#info span{white-space:nowrap}.me{position:relative}.me:has(.dealc:not(:empty)){padding-right:122px}.me .dealc{position:absolute;right:4px;top:50%;translate:0 -50%}.dealc{background:rgba(0,0,0,.22);color:var(--txt);border:1px solid rgba(255,255,255,.3);border-radius:8px;font:600 12px/1 ui-monospace,Menlo,monospace;padding:4px 7px;min-height:26px;cursor:pointer}.dealc:empty{display:none}.dealc.ok{background:#11803f;border-color:#7fe0a8;color:#fff;font-family:Barlow,system-ui,sans-serif;font-size:13px}.dealc.bad{background:#8c1d18;border-color:#ffb4ab;color:#fff;font-family:Barlow,system-ui,sans-serif;font-size:13px}
+#settings{background:rgba(0,0,0,.3);border-radius:12px;padding:10px 12px;margin-top:6px;display:grid;gap:4px}
+#settings[hidden]{display:none}
+#settings label{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;min-height:40px}#settings .optn{flex-basis:100%;margin:-4px 0 6px 34px;opacity:.8;font-size:13px}
+#settings input{width:22px;height:22px;accent-color:var(--hi)}
+</style>
+<div id="app">
+<div>
+ <div class="top">
+  <h1>Euchre</h1>
+  <div class="sc"><span class="tgt" id="tgt" hidden></span><div><span class="scn"><small id="usL">Us</small><b id="us">0</b></span><span class="pc" id="pc0" aria-hidden="true"></span></div><div><span class="scn"><small id="themL">Them</small><b id="them">0</b></span><span class="pc" id="pc1" aria-hidden="true"></span></div></div>
+  <button class="gear" id="gear" aria-expanded="false" aria-controls="settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="3.6" stroke-dasharray="3.377 3.377"/><circle cx="12" cy="12" r="6" fill="none" stroke="currentColor" stroke-width="2.6"/></svg></button>
+ </div>
+ <div class="tabs" role="tablist"><button class="tab on" id="tabPlay" role="tab" aria-selected="true">Play</button><button class="tab" id="tabLearn" role="tab" aria-selected="false">Learn</button><button class="tab" id="tabKeeper" role="tab" aria-selected="false">Score</button></div>
+ <div id="settings" hidden aria-label="Settings" role="region">
+  <h2 class="sr">Settings</h2>
+  <label>Opponents <select id="optDiff"><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select></label>
+  <small style="opacity:.8">Difficulty sets how well West and East play. Your partner always plays its best.</small>
+  <label>Game speed <select id="optSpeed"><option value="relaxed">Relaxed</option><option value="normal">Normal</option><option value="fast">Fast</option><option value="fastest">Fastest</option></select></label>
+  <small class="optn" style="margin-left:0">How long the table pauses between bids, cards and tricks, and how fast the scoring cards move. Only on this device: it never changes the cards, the rules or your own turn, which always waits for you.</small>
+  <label>Coaching <select id="optCoaching"><option value="request">When I tap Hint</option><option value="auto">Every decision</option><option value="off">Off</option></select></label>
+  <small class="optn" style="margin-left:0">Every decision: the coach outlines its choice and says why, each time you have a real choice; Hint still shows the numbers. Off hides Hint. Only on this phone; some games (graduation) offer less.</small>
+  <h3 class="sh3" id="houseRules">House rules</h3>
+  <label>Points to win <select id="optTarget"><option value="5">5</option><option value="7">7</option><option value="10">10</option><option value="11">11</option><option value="15">15</option></select></label>
+  <p class="optn" id="targetNote" aria-live="polite"></p>
+  <label><input type="checkbox" id="optStick"> Stick the dealer</label>
+  <label><input type="checkbox" id="optAlone"> Allow going alone</label>
+  <label><input type="checkbox" id="optCanadian"> Canadian loner <small class="optn">The dealer's partner can only order it up by going alone. With going alone off, they can only pass.</small></label>
+  <label><input type="checkbox" id="optAceNoFace"> Ace, no face <small class="optn">Before bidding, a player dealt exactly one ace and only 9s and 10s may call for a redeal. The same dealer deals again.</small></label>
+  <label>Farmer's hand <select id="optFarmer"><option value="off">Off</option><option value="redeal">Redeal</option><option value="swap">Swap three</option></select></label>
+  <small class="optn" style="margin-left:0">A player dealt only 9s and 10s may, before bidding, call for a redeal by the same dealer, or (Swap three) trade three cards for the three left after the deal.</small>
+  <label><input type="checkbox" id="optNoTrump"> No ace, no face, no trump <small class="optn">After trump is named, a player holding only 9s and 10s with no trump may call a misdeal. The same dealer deals again.</small></label>
+  <label><input type="checkbox" id="optDefendAlone"> Defend alone <small class="optn">When a maker goes alone, a defender may defend alone too. Their partner sits out, the lone defender leads, and a euchre scores 4.</small></label>
+  <label><input type="checkbox" id="optClaim"> Claim the rest <small class="optn">On their lead, a player whose cards are sure to win every trick left may lay them down. The game checks the claim first.</small></label>
+  <label><input type="checkbox" id="optTableTalk"> Table talk <small class="optn">Computer players show a face from their own cards, 😏 confident, 😬 worried, 😐 poker face, during bidding and after trump is called. Sometimes it's a bluff. You can pick a face too. During bidding, a partner's face sways a computer player's call (by level).</small></label>
+  <h3 class="sh3">Scoring cards</h3>
+  <label>Cards <select id="optCards"></select></label>
+  <label>Colours <select id="optCardColors"><option value="rb">Red for us, black for them</option><option value="br">Black for us, red for them</option></select></label>
+  <label><input type="checkbox" id="optSound"> Sound and vibration</label>
+  <small class="optn" style="margin-left:0" id="cardNote">Two small cards beside each score, as players keep score with a spare pair at a real table: the pips you can see are the score.</small>
+  <div class="cprev" id="cardPrev" aria-hidden="true"></div>
+  <label>Claims <select id="optClaimShow"><option value="out">Play claims out</option><option value="all">Show claims all at once</option></select></label>
+  <small class="optn" style="margin-left:0">How this phone shows a claim the rest. The tricks and score are the same either way.</small>
+  <div class="rrow"><button class="btn" id="newg">New game</button><button class="btn" id="playersb">Players</button><button class="btn" id="statsb">Stats</button></div>
+  <div class="rrow"><button class="btn" id="datab">Your data</button></div>
+  <small style="opacity:.8">Rule changes apply from the next hand; points to win, from the next game unless no one has scored.</small>
+ </div>
+ <div class="info" id="info"><span id="trumpv">Trump: —</span><span id="tk"></span></div>
+</div>
+
+<style>
+.table{display:grid;grid-template-columns:76px minmax(0,1fr) 76px;grid-template-areas:"n n n" "w c e";align-content:start;gap:4px}
+.seat{text-align:center;padding:6px 2px;border-radius:12px;transition:background .2s}
+.seat.turn{background:rgba(255,210,63,.16);box-shadow:inset 0 0 0 2px var(--hi)}
+.s-n{grid-area:n;justify-self:center;min-width:150px}.s-w{grid-area:w;align-self:center}.s-e{grid-area:e;align-self:center}
+.nm{font-weight:700;font-size:16px}
+.badges{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;min-height:22px;margin:2px 0}
+.bd{font-size:13px;background:rgba(0,0,0,.28);border-radius:6px;padding:1px 6px}
+.bd.say{background:var(--hi);color:#1b1b1b;font-weight:700}
+.bd.mk{background:#fff;color:#0f5634;font-weight:700}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) 104px minmax(0,1fr);gap:6px;align-items:center;margin:8px 0}.pseat small{display:block;opacity:.75;font-size:13px}.prow select,.prow input{font:inherit;font-size:16px;padding:6px;border-radius:8px;border:1px solid #9aa;min-width:0}.prow input:disabled{opacity:.4}.pfix{text-align:center;opacity:.8}
+.cover{text-align:center;opacity:.85;padding:18px 8px;margin:0}
+.backs{display:flex;justify-content:center;flex-wrap:wrap;gap:2px}
+.backs i{width:20px;height:28px;border-radius:2px;background:repeating-linear-gradient(45deg,#9b1c2c 0 1px,transparent 1px 3px),repeating-linear-gradient(-45deg,#9b1c2c 0 1px,transparent 1px 3px) #fff;border:1px solid #fff} /* the deck's red lattice back (#52) */
+.s-w .backs,.s-e .backs{flex-direction:column;align-items:center}
+.s-w .backs i,.s-e .backs i{width:28px;height:20px} /* the side hands' cards lie sideways, as they would facing you from your left and right (#112): the same 5:7 card turned a quarter (the lattice is symmetric, so turning the rectangle turns the back) */
+.s-w .backs i+i,.s-e .backs i+i{margin-top:-12px} /* side hands overlap like a held fan: each card's near edge shows, so they can be counted (#78) */
+.ctr{grid-area:c;position:relative;min-height:170px}
+.spot{position:absolute;animation:pop .25s ease-out}
+.spot .card{--cw:min(62px,16vw,8.5dvh)}
+.p0{left:50%;bottom:2px;translate:-50% 0}.p2{left:50%;top:2px;translate:-50% 0}.p1{left:2%;top:50%;translate:0 -50%}.p3{right:2%;top:50%;translate:0 -50%}
+.spot.win .card{box-shadow:0 0 0 3px var(--hi),0 4px 12px rgba(0,0,0,.4)}
+.upw{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:6px}
+.upw .card{--cw:min(74px,19vw)}
+.upw .card.down{filter:grayscale(1) brightness(.75);rotate:90deg}
+.upw small{font-size:14px;opacity:.85}
+@keyframes pop{from{opacity:0;scale:.85}to{opacity:1;scale:1}}
+</style>
+<div id="game">
+<div class="table">
+ <div class="seat s-n" id="seat2"></div>
+ <div class="seat s-w" id="seat1"></div>
+ <div class="ctr" id="ctr"></div>
+ <div class="seat s-e" id="seat3"></div>
+ <div class="pstage" aria-hidden="true"><div class="pst" id="pst0"><small>Us</small><span class="stc"></span></div><div class="pst" id="pst1"><small>Them</small><span class="stc"></span></div></div>
+</div>
+
+<style>
+.msg{text-align:center;font-weight:600;font-size:17px;min-height:36px;display:grid;place-items:center;padding:4px 6px}
+.guide{margin:0 auto 6px;max-width:30em;text-align:center;font-size:14px;line-height:1.35;padding:4px 10px;border-radius:10px;background:rgba(61,220,132,.16);box-shadow:inset 0 0 0 1px rgba(61,220,132,.6)}.guide[hidden]{display:none} /* automatic coaching (#83), in the suggestion's green */
+.acts{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;min-height:8px;padding-bottom:8px}
+.btn{min-height:46px;padding:0 18px;border-radius:12px;border:0;background:var(--face);color:#0f5634;font-weight:700;font-size:16px;box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.btn.pri{background:var(--hi);color:#1b1b1b}
+.btn.red{color:var(--red)}
+.btn:focus-visible,.card:focus-visible,.gear:focus-visible,.tbtn:focus-visible,.tab:focus-visible,.dealc:focus-visible,.spot:focus-visible,#learn button:focus-visible,#settings :focus-visible{outline:3px solid #fff;outline-offset:2px}
+#shB :focus-visible,#shX:focus-visible{outline:3px solid #0f5634;outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+button.spot{background:none;border:0;padding:0;font:inherit;color:inherit}
+.alone{display:flex;align-items:center;gap:8px;justify-content:center;font-weight:600;min-height:44px}
+.alone input{width:22px;height:22px;accent-color:var(--hi)}
+.me{display:flex;align-items:center;justify-content:center;gap:8px;padding:2px 4px;border-radius:12px}
+.me.turn{background:rgba(255,210,63,.16);box-shadow:inset 0 0 0 2px var(--hi)}
+.hand{display:flex;justify-content:center;padding:12px 0 4px}
+.hand .card{--cw:min(76px,17vw);transition:translate .15s}
+.hand .card+.card{margin-left:calc(var(--cw)*-.16)}
+.hand .card.ok{translate:0 -12px;box-shadow:0 0 0 3px var(--hi),0 6px 12px rgba(0,0,0,.35)}
+.hand .card.dim{filter:brightness(.68)}
+.hand .card:disabled{cursor:default}
+.hand .card.rec{box-shadow:0 0 0 4px #3ddc84,0 6px 12px rgba(0,0,0,.35)}
+.hand .card.rec::after,.hand .card.forced::after{position:absolute;left:50%;bottom:-20px;translate:-50% 0;font:700 12px/1 Barlow,sans-serif;white-space:nowrap;color:var(--txt)}
+.hand .card.rec::after{content:"Suggested";color:#3ddc84}
+.hand .card.forced::after{content:"Must play";color:var(--hi)}
+.hand{padding-bottom:18px}
+.btn.rec{outline:3px solid #3ddc84;outline-offset:3px}
+.alone.rec{outline:3px solid #3ddc84;outline-offset:3px;border-radius:8px} /* the coach suggests going alone (#83) */
+.tools{display:flex;justify-content:center;gap:8px;min-height:0;padding-bottom:6px}
+.tbtn{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid rgba(255,255,255,.45);background:rgba(0,0,0,.2);color:var(--txt);font-weight:600}
+.spot{cursor:pointer}
+.sheet{position:fixed;inset:auto 0 0 0;z-index:9;display:flex;justify-content:center;background:linear-gradient(transparent,rgba(0,0,0,.35))}
+.sheet[hidden]{display:none}
+.sheet-in{width:100%;max-width:560px;max-height:72dvh;overflow:auto;background:var(--face);color:#1b1b1b;border-radius:18px 18px 0 0;padding:14px max(16px,env(safe-area-inset-right)) max(22px,calc(10px + env(safe-area-inset-bottom))) max(16px,env(safe-area-inset-left));box-shadow:0 -6px 24px rgba(0,0,0,.4)}
+.sh-h{display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:-14px;background:var(--face);padding:4px 0 8px}
+.sh-h b{font:700 22px/1.1 "Barlow Condensed",sans-serif}
+.sh-h .btn{background:#0f5634;color:#fff}
+.note{font-size:14px;color:#5a574e;margin:0 0 8px}
+.rpj{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}.rpj .tbtn{background:#e9e3d0;color:#1b1b1b;border:0;min-height:36px;padding:0 10px}.rpj .tbtn[aria-current="true"]{background:#0f5634;color:#fff}
+.rpt-table{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,1fr);grid-template-areas:"n n n" "w c e" "s s s";gap:6px;background:#0f5634;color:#fff;border-radius:12px;padding:8px}
+.rps{text-align:center;font-size:14px;border-radius:8px;padding:3px}.rps.on{box-shadow:inset 0 0 0 2px #ffd23f}.rps b{display:block;font-size:14px}.rps small{opacity:.8}
+.rp1{grid-area:w}.rp2{grid-area:n}.rp3{grid-area:e}.rp0{grid-area:s}
+.rcards{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;margin-top:2px}
+.rch{background:#fff;color:#1b1b1b;border-radius:5px;padding:1px 4px;font:600 14px/1.3 Barlow,system-ui,sans-serif;white-space:nowrap}.rch.r{color:#c8102e}
+.rpc{grid-area:c;position:relative;min-height:92px}.rpt{position:absolute}.rpt .rch{font-size:16px;padding:2px 5px}.rpt.hi .rch{box-shadow:0 0 0 3px #ffd23f}
+.rpt.t0{left:50%;bottom:0;translate:-50% 0}.rpt.t2{left:50%;top:0;translate:-50% 0}.rpt.t1{left:0;top:50%;translate:0 -50%}.rpt.t3{right:0;top:50%;translate:0 -50%}
+.rpt.up{left:50%;top:50%;translate:-50% -50%;display:grid;justify-items:center}.rpt.up small{font-size:12px;opacity:.85}
+#rpStep:focus{outline:none}
+.star{background:#fff4c8;border-radius:10px;padding:8px 12px;font-weight:700}.star span{color:#c99700;font-size:20px}
+.rpgo{margin-top:6px;background:#0f5634;color:#fff;border:0;min-height:36px;padding:0 12px}
+.rpn{font-size:13px;opacity:.75;margin:10px 0 0}.rpnav{position:sticky;bottom:0;background:var(--face);padding:8px 0}
+.log{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.log li{border-left:4px solid #cfc8b4;padding:6px 10px;background:#f4f0e3;border-radius:0 10px 10px 0}
+.log li.f{border-color:#e0a800;background:#fff4c8}
+.log .a{font-weight:700}
+.log .r{color:#c8102e}
+.ev{font-size:14px;color:#3d3b35;margin-top:3px}
+.odds{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0 4px;font-variant-numeric:tabular-nums}.odds th,.odds td{padding:4px 3px;text-align:right;border-bottom:1px solid #e6dfcc}.odds th[scope=row],.odds thead th:first-child{text-align:left;font-weight:600}.odds thead th{font-size:12px;font-weight:600;color:#5a574e;vertical-align:bottom}
+.ds{padding:6px 0;border-bottom:1px solid #e6dfcc;font-size:14px}.ds .dsn{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:2px}.ds .note{margin:2px 0 0}
+.gyb{min-height:44px;padding:0 12px}.gyb[aria-pressed="true"]{background:#0f5634;color:#fff;border-color:#0f5634}
+.dk{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:8px;padding:4px 0;border-bottom:1px solid #e6dfcc;font-size:14px}.dk code{overflow-wrap:anywhere;font-size:13px}
+.dh3{font:700 18px/1.2 Barlow,sans-serif;margin:12px 0 4px}
+#shB .ok{font-weight:700;color:#11803f}#shB .bad{font-weight:700;color:#b3261e}
+.dkb{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}#shB .btn.sm{min-height:44px;padding:0 14px;font-size:15px;background:#fff;color:#0f5634;border:1px solid #cfc8b4;box-shadow:none;display:inline-flex;align-items:center;text-decoration:none}
+.rl{display:block;font-weight:700;margin:10px 0 4px}
+#shB textarea{width:100%;font:16px/1.4 Barlow,system-ui,sans-serif;border:1px solid #cfc8b4;border-radius:10px;padding:8px 10px;background:#fff;color:#1b1b1b;resize:vertical}
+#repT{font-size:13px;background:#f4f0e3}
+.rrow{display:flex;align-items:center;gap:10px;margin:10px 0}
+#shB .btn.pri{background:#0f5634;color:#fff}
+#learn{padding:12px 0 8px}
+#keeper{padding:12px 0 8px}#keeper h2{font:700 32px/1.05 "Barlow Condensed",sans-serif;margin:6px 0 4px}#keeper .sub{margin:0 0 12px;opacity:.9}
+.kscore{display:grid;grid-template-columns:1fr 1fr;gap:10px}.kteam{background:rgba(0,0,0,.22);border-radius:14px;padding:10px;text-align:center}.kteam.won{box-shadow:inset 0 0 0 3px var(--hi)}
+.kteam b{display:block;font:700 64px/1 "Barlow Condensed",sans-serif;margin:4px 0}.kteam small{opacity:.8;font-size:13px}
+.kname{background:none;border:0;color:var(--txt);font:700 18px Barlow,system-ui,sans-serif;min-height:40px;padding:0 6px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kh{font:700 20px Barlow,system-ui,sans-serif;margin:16px 0 4px}.kq{margin:10px 0 6px;opacity:.9}
+.krow{display:grid;grid-template-columns:1fr 1fr;gap:8px}.krow.k3{grid-template-columns:1fr 1fr 1fr}.krow.ktg{grid-template-columns:repeat(5,1fr);margin-bottom:12px}.ktg .kb{min-height:44px}
+.kb{min-height:52px;border-radius:12px;border:2px solid rgba(255,255,255,.35);background:rgba(0,0,0,.18);color:var(--txt);font:700 16px Barlow,system-ui,sans-serif;padding:6px}.kb small{display:block;font-weight:600;font-size:13px;opacity:.85}
+.kb.on{background:var(--hi);color:#1b1b1b;border-color:var(--hi)}.kb:disabled{opacity:.4}
+.kmini{min-height:44px;min-width:44px;border-radius:10px;border:2px solid rgba(255,255,255,.3);background:rgba(0,0,0,.18);color:var(--txt);font:700 15px Barlow,system-ui,sans-serif;padding:0 10px}.kmini:disabled{opacity:.35}
+.kadj{display:flex;justify-content:center;gap:8px;margin-top:6px}.kdeal{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px;font-weight:600}.kpl{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0 10px}
+.kal{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:8px}.kal input{width:22px;height:22px}
+.kctl{margin-top:16px}.kover{text-align:center;margin:16px 0}.kwin{font:700 28px "Barlow Condensed",sans-serif;margin:0 0 10px}
+.kin{width:100%;font:16px Barlow,system-ui,sans-serif;padding:8px 10px;border:1px solid #cfc8b4;border-radius:10px;margin-bottom:8px}
+.khist{margin:4px 0 0;padding:0;list-style:none;font-size:15px;line-height:1.5}.khist li{padding:4px 0;border-bottom:1px solid rgba(255,255,255,.15)}
+#keeper .note{color:var(--txt);opacity:.85;font-size:13px;margin-top:14px}
+#keeper button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#learn h2{font:700 32px/1.05 "Barlow Condensed",sans-serif;margin:6px 0 4px}
+#learn .sub{margin:0 0 14px;opacity:.9}
+.lv{display:flex;gap:12px;align-items:center;background:rgba(0,0,0,.22);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.lv>div{flex:1}.lv p{margin:2px 0 4px;font-size:15px;opacity:.92}.lv small{font-size:13px;opacity:.85}
+.lv .ok{color:var(--hi);font-weight:700}
+.dbtn{display:flex;flex-direction:column;gap:6px} /* daily deal (#84): Play and Share */
+.dh{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;opacity:.9}
+.dh .tbtn{min-height:40px}
+.prog{height:6px;background:rgba(0,0,0,.25);border-radius:3px;margin:8px 0 12px;overflow:hidden}.prog i{display:block;height:100%;background:var(--hi)}
+.prompt{font-size:19px;font-weight:600;margin:0 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.chip{background:rgba(0,0,0,.28);border-radius:8px;padding:3px 10px;font-size:15px}.chip b{font-size:18px}.chip .r{color:#ff8b96}
+.crow{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:6px 0 14px}
+.crow .card{--cw:min(66px,16.5vw)}
+.crow{gap:8px}
+.cw{display:grid;justify-items:center;gap:4px;font-size:13px}
+.crow .card.sel{outline:4px solid var(--hi);outline-offset:2px}
+.crow .card.good{box-shadow:0 0 0 4px #3ddc84,0 4px 10px rgba(0,0,0,.4)}
+.crow .card.bad{box-shadow:0 0 0 4px #ff4d5e,0 4px 10px rgba(0,0,0,.4)}
+.crow .card.fade{filter:brightness(.6)}
+.lbtns{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:12px}
+.fb{background:var(--face);color:#1b1b1b;border-radius:14px;padding:12px 14px;margin-bottom:12px}
+.fb b.y{color:#11803f}.fb b.n{color:#c8102e}.fb p{margin:6px 0 0}
+.meter{height:12px;border-radius:6px;background:linear-gradient(90deg,#c8102e,#e6c229 50%,#11803f);position:relative;margin:10px 0 4px}
+.meter i{position:absolute;top:-4px;width:4px;height:20px;background:#1b1b1b;border-radius:2px;translate:-50% 0}
+.mlab{display:flex;justify-content:space-between;font-size:13px;color:#5a574e}
+.end{text-align:center;padding:20px 0}.end .big{font:700 56px/1 "Barlow Condensed",sans-serif}
+/* Fit the play screen to the phone: the page is exactly one screen tall while playing, and the table
+   shrinks to the space left after the header, prompt, buttons and your hand (checked at 390x844, 375x667, 844x390). */
+#app:has(#game:not([hidden])){height:100dvh;min-height:0}
+#app:has(#settings:not([hidden])){height:auto;min-height:100dvh} /* Settings open: let the page grow and scroll instead of squeezing the table */
+#game{min-height:0}
+#game .table{min-height:0;grid-template-rows:auto minmax(0,1fr)}
+@media (max-height:740px){
+ .top h1{font-size:22px}.sc div{padding:2px 8px}.sc b{font-size:20px}.sc small{font-size:12px}
+ .tabs{margin-top:6px}.tab{min-height:36px}
+ .seat{padding:2px}.nm{font-size:14px}.badges{min-height:18px;margin:1px 0}.backs i{width:15px;height:21px}.s-w .backs i,.s-e .backs i{width:21px;height:15px}.s-w .backs i+i,.s-e .backs i+i{margin-top:-9px}
+ .tchip{font-size:14px;padding:1px 8px 1px 6px}.tchip b{font-size:15px}.tchip .tsu{font-size:22px}
+ .msg{min-height:30px;font-size:16px}
+ .ctr{min-height:150px}.upw .card{--cw:56px}.upw small{font-size:13px}
+ .hand{padding-top:10px}.hand .card{--cw:min(66px,15.5vw)}
+}
+@media (orientation:landscape) and (max-height:540px){
+ #app{max-width:1000px}
+ #app>div:first-child{display:grid;grid-template-columns:minmax(0,1fr) 260px;column-gap:14px;align-items:center}
+ #app>div:first-child .tabs{margin-top:0}
+ #settings,#info{grid-column:1/-1}
+ .top{border-bottom:0}
+ #game{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr);column-gap:14px}
+ #game .table{grid-column:1;grid-row:1/-1}
+ #game>.msg,#game>.tools,#game>.acts,#game>div:last-child{grid-column:2}
+ #game>div:last-child{align-self:end}
+ .ctr{min-height:140px}.spot .card{--cw:min(48px,11dvh)}.upw .card{--cw:52px}
+ .hand .card{--cw:min(64px,15dvh)}
+}
+/* Large screens (#78): a wider table and bigger cards instead of a narrow column in a sea of felt. */
+@media (min-width:700px) and (min-height:760px){
+ #app{max-width:760px}
+ .table{grid-template-columns:110px minmax(0,1fr) 110px}
+ .backs i{width:26px;height:36.4px}.s-w .backs i,.s-e .backs i{width:36.4px;height:26px}.s-w .backs i+i,.s-e .backs i+i{margin-top:-15px} /* 5:7 exactly (#112) */
+ .ctr{min-height:300px}.spot .card{--cw:min(92px,10dvh)}.upw .card{--cw:100px}
+ .hand .card{--cw:104px}
+ .nm{font-size:18px}
+}
+</style>
+<div class="msg" id="msg" aria-live="polite">Shuffling…</div>
+<p class="guide" id="guide" aria-live="polite" hidden></p>
+<div class="sr" id="sr" aria-live="polite"></div>
+<div class="tools" id="tools"></div>
+<div class="acts" id="acts"></div>
+<div>
+ <div class="me" id="me"><span class="nm" id="mename">You</span><span class="badges" id="mebadges"></span><button class="dealc" id="dealc" aria-label="Deal check: this hand's deal code"></button></div>
+ <div class="facepick" id="facepick" role="group" aria-label="Your face" hidden></div>
+ <div class="hand" id="hand"></div>
+</div>
+</div>
+<div id="learn" hidden></div>
+<div id="keeper" hidden></div>
+</div>
+<div class="sheet" id="sheet" hidden><div class="sheet-in" role="dialog" aria-labelledby="shT"><div class="sh-h"><b id="shT">Why?</b><button class="btn" id="shX">Close</button></div><div id="shB"></div></div></div>
+
+<script src="cards.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
