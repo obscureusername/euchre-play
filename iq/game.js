@@ -1320,7 +1320,7 @@ async function playHand(){
  const mt=team(H.maker),mk=H.tricks[mt],tn=t=>!pnp()?(t===0?'You and Partner':'West and East'):`${name(t)} and ${name(t+2)}`;
  let who,pts,m;
  const da=H.dsit>=0?(H.dsit+2)%4:-1,hs=handScore(mk,H.alone,da>=0);pts=hs.pts;
- if(hs.makers){who=mt;m=`${mk===5?'March! ':''}${tn(mt)} made it with ${mk} tricks: +${pts}.`}
+ if(hs.makers){who=mt;m=`${mk===5?'March! ':''}${H.alone?name(H.maker):tn(mt)} made it${H.alone?' alone':''} with ${mk} tricks${H.alone&&mk<5?', short of a sweep':''}: +${pts}.`}
  else{who=1-mt;m=da>=0?`Euchred! ${name(da)} defended alone and stopped the call: +${pts}.`:`Euchred! ${tn(1-mt)} stopped the call: +${pts}.`}
  S.score[who]+=pts;save();
  if(DY){const c=myCost(),first=!!DY.first;m+=missLine(H.mine,c);if(DY.duel)duBook(DY,who,pts);else dailyDone(DY,who,pts,c);m+=DY.duel?'':first?' Daily deal: your first try is saved.':' Daily deal: practice, your first try stands.'}
@@ -3248,6 +3248,29 @@ function clubHistory(V,rows){
  openSheet('Trick history',`<div class="historyStripe"><b>${V.trump} ${SN[V.trump]}</b><span>${teams[0]} ${V.tricks[0]} · ${teams[1]} ${V.tricks[1]}</span></div>
  ${rows.map(({trick,w},i)=>`<section class="historyTrick"><h3>Trick ${i+1}<small>${w!=null?clubSeat(V,w)+' won':'In play'}</small></h3><div>${trick.map(({p,c})=>`<div class="${p===w?'champ':''}">${face(c)}<b>${clubSeat(V,p)}</b></div>`).join('')}</div></section>`).reverse().join('')||'<p>Cards will appear here in the order they’re played.</p>'}`)
 }
+// Results always use the fixed team indices in the hand record. A shared phone
+// may be facing any seat when the last trick ends.
+function clubOutcome(r,shared){
+ const us=r.who===0,side=shared?(us?'N–S':'E–W'):(us?'We':'They');
+ const set=team(r.maker)!==r.who,n=r.tricks[r.who],march=!set&&n===5;
+ const label=set?(shared?side+' euchred '+(us?'E–W':'N–S'):us?'We euchred them!':'We got euchred')
+  :march?side+' swept'+(us&&!shared?'!':''):side+' made it';
+ const solo=set?r.defAlone:r.alone?r.maker:null;
+ const player=solo!=null?(shared?COMPASS:NAMES)[solo]:side;
+ const tricks=n===5?'all 5 tricks':n+' of 5 tricks';
+ const detail=player+' took '+tricks+(solo!=null&&!set?' alone':'');
+ const held=!set&&!march&&r.alone;
+ const note=held&&!shared?(us?'They stopped the sweep.':'You stopped the sweep.'):
+  set&&solo!=null?player+' defended alone.':'';
+ return {label,detail,note,march,us,side}
+}
+function clubResultCard(V,over,outcome){
+ const {label,detail,note,us,side}=outcome,shared=V.table.pnp;
+ const teamName=shared?(us?'North & South':'East & West'):us?'Your team':'Their team';
+ const title=over?(shared?side+' wins!':us?'You win!':'They win'):label;
+ const context=over?label:note;
+ return `<div class="winCard"><span>${over?ci('trophy',27):clubSuit(V.trump)}</span><h2${title.length>13?' class="wideTitle"':''}>${title}</h2><strong>${teamName} +${V.result.pts}</strong><small>${detail}${context?`<b>${context}</b>`:''}</small></div>`
+}
 function clubTable(V,U,plays){
  const $g=$('game'),tr=V.trump,R=V.result,me=V.seat,done=V.phase==='done'&&R?.trump;
  $g.dataset.phase=V.phase;$g.classList.toggle('scored',!!done);
@@ -3303,16 +3326,13 @@ function clubTable(V,U,plays){
   const help=b.dataset.t==='hint';b.innerHTML=ci(help?'iq':'rewind',17)+(help?'Hint':done?'Hand review':'Why?')
  }
  if(done){
-  const over=!V.table.daily&&Math.max(...V.score)>=V.table.target,scored=R.who,won=scored===0,set=team(R.maker)!==scored,march=!set&&R.tricks[scored]===5;
-  const teamName=V.table.pnp?(scored?'East & West':'North & South'):won?'Your team':'Their team';
-  const title=over?(V.table.pnp?teamName+' wins':won?'You win!':'They win'):set?(V.table.pnp?'Euchred!':won?'You set them!':'Euchred!'):march?(R.alone?'Lone march!':'March!'):'Made it';
-  const art=`<div class="winCard"><span>${over?ci('trophy',27):clubSuit(tr)}</span><h2>${title}</h2><strong>${teamName} +${R.pts}</strong><small>${R.tricks[0]} – ${R.tricks[1]} tricks · ${teams[0]} – ${teams[1]}</small></div>`;
-  $('ctr').innerHTML=art;
+  const over=!V.table.daily&&Math.max(...V.score)>=V.table.target,outcome=clubOutcome(R,V.table.pnp);
+  $('ctr').innerHTML=clubResultCard(V,over,outcome);
   if(U.act){
    const m=U.msg||'',extra=m.slice(m.indexOf('.',m.indexOf('+'))+1).trim();
    $('msg').textContent=V.table.daily?.duel?`Challenge ${V.table.daily.duel} · Hand ${V.table.daily.round} of 3`:V.table.daily?(m.includes('practice')?'Practice complete':'Your first try is saved.'):extra&&/graduat/i.test(extra)?extra:over?`Final score  ${V.score[0]} – ${V.score[1]}`:extra.split('. ').slice(0,1).join(' ');
    if($('msg').textContent.length>100)$('msg').textContent='';
-   if((over||march)&&((won&&!V.table.pnp)||V.table.pnp))clubSparkles($('ctr').querySelector('.winCard'));
+   if((over||outcome.march)&&(outcome.us||V.table.pnp))clubSparkles($('ctr').querySelector('.winCard'));
    if(canExplore()){
     tools.insertAdjacentHTML('beforeend',`<button class="tbtn" id="altPlay">${ci('branch',17)}What if?</button>`);
     $('altPlay').onclick=()=>openExplore()
@@ -3579,8 +3599,8 @@ function clubArchive(filter='all'){
  const view=list.filter(h=>filter==='all'||h.m===filter);
  const nav=Object.keys(modes).filter(k=>k==='all'||list.some(h=>h.m===k));
  const row=(h,i)=>{
-  const r=h.rec.result,who=h.m==='pnp'?(r.who?'E–W':'N–S'):(r.who?'Them':'Us');
-  const label=r.who!==team(r.maker)?'Euchre':r.tricks[r.who]===5?r.alone?'Lone march':'March':'Made it';
+  const r=h.rec.result,shared=h.m==='pnp',{label,us,side}=clubOutcome(r,shared);
+  const who=shared?side:us?'Us':'Them';
   const mark=perfectPlayers(h.mine).includes(0)&&h.m!=='pnp'?' · ★':'';
   return `<button data-past="${i}" class="pastHand">${clubSuit(r.trump)}
   <span><small>${title(h)} · ${esc(h.d||'')}${mark}</small><b>${label} · ${who} +${r.pts}</b>

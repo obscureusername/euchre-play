@@ -473,3 +473,14 @@ body:has(#app:is([data-screen=keeper],[data-screen=setup],[data-screen=learn],[d
 }
 @media(max-width:350px){.courtHead{grid-template-columns:65px auto}.courtHead small{font-size:11px}#pfCourtName{font-size:14px}}
 @media(forced-colors:active){#pfA{appearance:auto}#pfA:before{display:none}.courtPortrait:after{forced-color-adjust:none}.avb[aria-pressed=true]{outline:3px solid Highlight}}
+
+/* Keep the full team result legible in the narrow table and short landscape view. */
+.winCard{width:100%;padding-inline:4px}
+.winCard h2.wideTitle{font-size:clamp(21px,min(10.3cqw,15cqh),60px)}
+.winCard small{line-height:1.35;text-wrap:balance}
+.winCard small b{display:block;color:#fff7e2;margin-top:4px}
+@container (max-height:215px){
+ #game.scored .winCard{gap:3px}
+ #game.scored .winCard small{margin-top:0;font-size:13px}
+ #game.scored .winCard>span .csuit{width:32px;height:34px;font-size:23px}
+}
