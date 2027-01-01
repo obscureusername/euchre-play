@@ -867,7 +867,7 @@ const matchNums=b=>{const s=b.r?` ${b.r[0].s}`:` ${b.t}`,w=b.w;
 // bidding, Easy) opponents do: say what the chances are and where they come from.
 const winNote=need=>need?`<p class="note">Near the end of a game the coach goes by your team's chance to win the game, not by points for this hand, as your partner and Hard opponents do. Your team needs ${need[0]} and the other team ${need[1]}. Each chance comes from the simulated deals of this hand and, for the hands after it, an average-hand model: an estimate, not an exact figure.</p>`:'';
 const winBidTxt=(b,r)=>{const w=b.w,list=r===1?[w.call!=null?`${S.dealer===view?'picking it up':'ordering it up'} about ${winPct(w.call)}`:null,w.alone!=null?`going alone about ${winPct(w.alone)}`:null]:[...b.r.map(x=>`${x.s} about ${winPct(x.w)}`),...(b.alones||[]).map(x=>`${x.s} alone about ${winPct(x.w)}`)];
- return ` Your team's chance to win the game: ${list.filter(Boolean).join(', ')}${r===2&&S.dealer===view&&w.pass!=null?`, passing and redealing about ${winPct(w.pass)}`:w.pass!=null?`; the bar for passing (the ${fmt(TH)} cutoff, priced at this score; passing isn't simulated) is ${winPct(w.pass)}`:''}.`};
+ return ` Your team's chance to win the game: ${list.filter(Boolean).join(', ')}${r===2&&S.dealer===view&&w.pass!=null?`, passing and redealing about ${winPct(w.pass)}`:''}.`};
 const matchNeed=V=>{const T=V.settings.target||10,m=team(V.seat);return [T-V.score[m],T-V.score[1-m]]};
 // The coach's objective (#77; Owner, Dec 28: "By win chance, misses in points"). Where the Hard computer players bid and
 // play by the chance to win the game (either team within MATCH_END points of winning, table talk off), Hint, automatic
@@ -1324,7 +1324,7 @@ async function playHand(){
  else{who=1-mt;m=da>=0?`Euchred! ${name(da)} defended alone and stopped the call: +${pts}.`:`Euchred! ${tn(1-mt)} stopped the call: +${pts}.`}
  S.score[who]+=pts;save();
  if(DY){const c=myCost(),first=!!DY.first;m+=missLine(H.mine,c);if(DY.duel)duBook(DY,who,pts);else dailyDone(DY,who,pts,c);m+=DY.duel?'':first?' Daily deal: your first try is saved.':' Daily deal: practice, your first try stands.'}
- else if(!pnp()){const c=myCost();m+=missLine(H.mine,c);tallyGrades();S.stats.hands++;S.stats.lost+=c;statDay().hands++;
+ else if(!pnp()){const c=myCost();m+=missLine(H.mine,c,H);tallyGrades();S.stats.hands++;S.stats.lost+=c;statDay().hands++;
   {const g=gameCur(),ours=mt===0,R=H.record.settings,lv=R.seats?'seats':R.diff,sig=[1,2,3].map(p=>Array.isArray(R.seats)&&R.seats[p]||(p%2?R.diff:'hard'));g.lv=g.lv==null||g.lv===lv?lv:'mixed';if(!Array.isArray(g.seats))g.seats=sig;else if(g.seats.join()!==sig.join())g.seatsChanged=true;g.hands++;g.lost+=c;if(ours){g.call[0]++;if(hs.makers){g.call[1]++;if(mk===5)g.call[2]++}else g.call[3]++;if(H.alone){g.alone[0]++;if(hs.makers)g.alone[1]++}}else{g.their[0]++;if(!hs.makers)g.their[1]++}} // your games (#133)
   save()}
  else{const b=statBucket();b.hands++;statDay(b).hands++;save()} // points lost and wins stay single-player: they measure one player's own play
@@ -1910,7 +1910,7 @@ function coachNow(){H.recAlone=null;
   t=`<p><b>Put ${cs(c)} face down</b> and keep ${o.keep.map(id=>cs(byId(id))).join(' ')}.</p><p class="ev">${swapTxt(a,o)} The three you take are dealt at random from the cards you can't see.</p>${winNote(a.need)}`+shown}
  else if(ph==='bid1'){const b=adviceFor(view),go=b.call;H.recBid=go?'up':'pass';markAlone(go&&!b.canadian,b.al);const bx=go&&!b.canadian?boxTxt(b.al,S.dealer===view?'Pick it up':'Order it up'):'';
   t=`<p><b>${go?(b.al?'Go alone':S.dealer===view?'Pick it up':'Order it up'):'Pass'}.</b>${bx}</p><p class="ev">Over ${NBID} simulated deals of the cards you can't see: ${bidNums1(b)}${b.need&&!b.noAlone?winBidTxt(b,1):` The computer players call at ${fmt(TH)} or better${b.sway&&b.sway.d?` (here ${fmt(TH+b.sway.d)}, after table talk)`:''}.`}${closeTxt(b,1,false)}</p>`+
-   oddsTable([{label:`${S.dealer===view?'Pick it up':'Order it up'} ${b.t}`,o:b.odds.ev},{label:`Alone ${b.t}`,o:b.odds.ea}],`${NOPASS} The ${fmt(TH)} cutoff stands in for what passing is worth.`)+winNote(b.need)+shown}
+   oddsTable([{label:`${S.dealer===view?'Pick it up':'Order it up'} ${b.t}`,o:b.odds.ev},{label:`Alone ${b.t}`,o:b.odds.ea}],b.need?"Passing has no row because it isn’t simulated. A bidding cutoff stands in for what passing is worth.":`${NOPASS} The ${fmt(TH)} cutoff stands in for what passing is worth.`)+winNote(b.need)+shown}
  else if(ph==='bid2'){const b=adviceFor(view);H.recBid=b.s||'pass';markAlone(!!b.s,b.al);
   t=`<p><b>${b.s?`Call ${b.s}${b.al?' alone':''}`:'Pass'}.</b>${b.s?boxTxt(b.al,b.s):''}</p><p class="ev">Average points by trump suit over ${NBID} simulated deals: ${bidNums2(b)}.${b.need?winBidTxt(b,2):''}${closeTxt(b,2,b.forced)}</p>`+
    oddsTable([...b.r.map(x=>({label:`Call ${x.s}`,o:x.odds})),...(b.alones||[]).map(x=>({label:`${x.s} alone`,o:x.odds}))],b.forced?'Stick the dealer: you must name a suit, so passing isn\'t a choice here.':NOPASS)+winNote(b.need)+shown}
@@ -2049,7 +2049,15 @@ function myBid(p,r,choice,forced){
   extra=b.need?` ${t} alone: about ${winPct(winOf(o,b.need))} chance to win.`:` ${t} alone averaged ${fmt(vals[choice])}.`}
  const {size,close}=bidGrade(vals,coach,choice),only=r===1&&legalBids1(p).length===1; // e.g. Canadian with going alone off: the dealer's partner can only pass, which is no decision (PR #105 review); a stuck dealer still picks a suit
  const alts=Object.keys(vals).map(k=>{const o=k==='pass'?null:bidOdds(b,r,k);return [k,vals[k],k===coach?0:bidSE(b,r,coach,k),k==='pass'?'cutoff':o&&o.v?'sim':'guard']}); // every legal bid with its value, its gap's uncertainty against the coach's choice, and whether it was simulated (PR #108 review)
- H.mine.push(decRec(p,{p,k:'bid',r,choice,coach,size,close,alts,...(b.need?{need:b.need}:{}),nums:((r===1?bidNums1(b):`Average points by trump suit: ${bidNums2(b)}.`)+(b.need&&!b.noAlone?winBidTxt(b,r):'')+extra).replace('its team','your team'),forced,...(only?{only:true}:{}),se:only?0:bidSE(b,r,coach,choice),cut:choice!==coach&&(choice==='pass'||coach==='pass')},only?0:NBID))}
+ // Keep the actual hand averages and sweep rates from the same deals used for this bid.
+ // The grading values in alts can represent the chance of winning the whole game.
+ const bidStats={};
+ for(const [k,,,kind] of alts){
+  if(kind!=='sim')continue;
+  const o=bidOdds(b,r,k);
+  if(o?.N&&o.v?.length&&o.n)bidStats[k]={avg:o.v.reduce((s,v)=>s+v,0)/o.v.length,sweep:o.n[2]/o.N}
+ }
+ H.mine.push(decRec(p,{p,k:'bid',r,choice,coach,size,close,alts,bidStats,...(b.need?{need:b.need}:{}),nums:((r===1?bidNums1(b):`Average points by trump suit: ${bidNums2(b)}.`)+(b.need&&!b.noAlone?winBidTxt(b,r):'')+extra).replace('its team','your team'),forced,...(only?{only:true}:{}),se:only?0:bidSE(b,r,coach,choice),cut:choice!==coach&&(choice==='pass'||coach==='pass')},only?0:NBID))}
 // A person's house-rule call before bidding, judged like a bid: the coach plays on when that averages 0 or better.
 function myDeclare(p,choice){const b=adviceFor(p);if(!b||!b.calls||!b.calls.length)return; // the same evaluation as Hint (#77): by win chance near the end, misses in points // nothing to choose
  const {size,close}=bidGrade(b.vals,b.coach,choice);H.mine.push(decRec(p,{p,k:'declare',post:!!H.trump,choice,coach:b.coach,size,close,...(b.need?{need:b.need}:{}),se:b.ses?b.ses[choice]??0:null,alts:Object.entries(b.vals).map(([k,v])=>[k,v,b.ses?b.ses[k]:null,k==='play'||k==='farmer-swap'?'sim':'fixed']),nums:declareNums(b,true).replace('its team','your team')},b.N))}
@@ -2172,20 +2180,85 @@ function openIq(){hold('modal',true);const x=iqNow(),t=iqTrend(x),e=iqEnds(x),D=
  const c=$('iqC');if(c&&c.addEventListener&&D.length>1){let i=D.length-1;const show=k=>{i=Math.max(0,Math.min(D.length-1,k));$('iqDay').textContent=`${shortDay(D[i][0])}: ${Math.round(D[i][1])}, give or take ${Math.round(D[i][2])}`;const p=c.querySelector('polyline').points[i],o=$('iqDot');o.setAttribute('cx',p.x);o.setAttribute('cy',p.y)};
   const at=ev=>{const b=c.getBoundingClientRect(),P=c.querySelector('polyline').points,x0=(ev.clientX-b.left)*320/b.width;let k=0;for(let j=1;j<D.length;j++)if(Math.abs(P[j].x-x0)<Math.abs(P[k].x-x0))k=j;show(k)};
   c.addEventListener('pointerdown',at);c.addEventListener('pointermove',at);c.addEventListener('keydown',ev=>{const k={ArrowLeft:i-1,ArrowRight:i+1,Home:0,End:D.length-1}[ev.key];if(k!=null){ev.preventDefault();show(k)}})}}
-// One of your decisions, judged: used by the replay (one step) and the summary list.
-const mineItem=m=>{
-  const who=pnp()?`${name(m.p)}, `:'';
-  if(m.k==='swap'){const same=m.choice===m.coach;return `<li class="${same||m.close?'':'f'}"><div class="a">${who}${pnp()?'f':'F'}armer's hand: ${pnp()?'kept':'you kept'} ${esc(m.choice)}</div><div>${same?'✓ The best pair.':m.close?`✓ About the same as the best pair (${esc(m.coach)}).`:`Keeping ${esc(m.coach)} was better by ${m.size.toFixed(1)} points.`}</div><div class="ev">${esc(m.nums)}</div></li>`}
-  if(m.k==='defend'){const same=m.choice===m.coach;return `<li class="${same||m.close?'':'f'}"><div class="a">${who}${pnp()?'a':'A'}gainst the loner: ${pnp()?'chose':'you chose'} to ${esc(defendWord(m.choice))}</div><div>${same?'✓ Same as the coach.':m.close?`Close call: the coach would ${esc(defendWord(m.coach))}, but your choice is within ${TIE} points of it, so either is reasonable.`:`The coach would ${esc(defendWord(m.coach))}.`}</div><div class="ev">${esc(m.nums)}${m.late&&m.obj==='points'?' Judged by points for this hand.':''}</div></li>`}
-  if(m.k==='bid'||m.k==='declare'){const same=m.choice===m.coach;return `<li class="${same||m.close?'':'f'}"><div class="a">${who}${m.k==='declare'?(m.post?`${pnp()?'b':'B'}efore the first lead`:`${pnp()?'b':'B'}efore bidding`):`${pnp()?'b':'B'}id, round ${m.r}`}: ${pnp()?'chose':'you chose'} ${esc(bidWord(m.choice))}</div><div>${same?'✓ Same as the coach.':m.close?`Close call: the coach would ${esc(bidWord(m.coach))}, but your choice is within ${TIE} points of it, so either is reasonable.`:`The coach would ${esc(bidWord(m.coach))}.`}</div><div class="ev">${esc(m.nums)}${m.k==='declare'&&m.late&&m.obj==='points'?' Judged by points for this hand.':''}</div></li>`}
-  if(m.k==='discard'){const ok=m.gap<TIE;return `<li class="${ok?'':'f'}"><div class="a">${who}${pnp()?'d':'D'}iscard: ${pnp()?'put down':'you put down'} ${esc(m.card)}</div><div>${m.card===m.best?'✓ The best discard.':ok?`✓ About the same as the best discard (${esc(m.best)}).`:`Putting down ${esc(m.best)} was better by ${m.gap.toFixed(1)} points.`}</div><div class="ev">${m.opts.map(o=>`${esc(o[0])} ${fmt(o[1])}`).join(', ')}.${m.note?` ${esc(m.note)}`:''}</div></li>`}
-  if(m.forced)return `<li><div class="a">${who}${pnp()?'t':'T'}rick ${m.n}: ${esc(m.card)}</div><div>${pnp()?'Only':'Your only'} legal card.</div></li>`;
-  const ok=m.gap<TIE;return `<li class="${ok?'':'f'}"><div class="a">${who}${pnp()?'t':'T'}rick ${m.n}: ${pnp()?'played':'you played'} ${esc(m.card)}</div><div>${m.card===m.best?'✓ The best play.':ok?`✓ About the same as the best play (${esc(m.best)}).`:`${esc(m.best)} was better by ${m.gap.toFixed(1)} points.`}</div><div class="ev">${esc(optList(m.opts.map(([id,ev])=>({id,ev})),o=>o.id))}</div></li>`};
+// Restore win probabilities from the score-adjusted values saved for grading.
+// Use the point value recorded at the time, including when reviewing an older hand.
+function reviewScale(m){
+ if(Number.isFinite(m.pw)&&m.pw>0)return m.pw;
+ if(Array.isArray(m.need)&&m.need.length===2&&m.need.every(n=>Number.isInteger(n)&&n>0&&n<=Math.max(...TARGETS)))return pointWorth(m.need);
+ return null
+}
+function estimatedPct(p){
+ const n=Math.round(100*p);
+ return n===100&&p<1-1e-9?'>99%':n===0&&p>0?'<1%':Math.min(100,Math.max(0,n))+'%'
+}
+const lonerBid=m=>m.k==='bid'&&m.choice!=='pass'&&m.coach===m.choice+'-alone'&&!m.close;
+function bidInsight(m,st){
+ const scale=reviewScale(m),up=st?.up&&byId(st.up)?.s;
+ const suit=k=>k.startsWith('up')?(up||'the up suit'):k.replace('-alone','');
+ const side=k=>k.endsWith('-alone')?'Alone':'With partner';
+ const label=k=>(m.r===2?suit(k)+' ':'')+side(k);
+ const caller=pnp()?name(m.p):'You';
+ const chosen=m.choice==='pass'?'passed':`called ${suit(m.choice)}${m.choice.endsWith('-alone')?' alone':pnp()?' with a partner':' with your partner'}`;
+ const title=`Bid, round ${m.r} · ${caller} ${chosen}`;
+ const rows=(m.alts||[]).filter(([id,v])=>id!=='pass'&&Number.isFinite(v));
+ // Old first-round reviews kept the two rounded averages only in the bid explanation.
+ // Recover those exact numbers when available, never a guessed sweep rate.
+ const stats={...m.bidStats};
+ if(scale&&m.r===1&&!m.bidStats&&typeof m.nums==='string'){
+  const old=m.nums.match(/^Calling [♠♣♥♦] averaged ([+−-]\d+\.\d+) points for (?:your|its) team(?:; going alone averaged ([+−-]\d+\.\d+))?/);
+  if(old)for(const [i,key] of [[1,'up'],[2,'up-alone']])if(old[i])stats[key]={avg:Number(old[i].replace('−','-'))}
+ }
+ const showAvg=!scale||rows.every(([k])=>Number.isFinite(stats[k]?.avg));
+ const coach=m.coach==='pass'?'passing':m.coach.endsWith('-alone')?`going alone${m.r===2?' in '+suit(m.coach):''}`:`calling ${suit(m.coach)} with a partner`;
+ let advice=m.only?'Passing was the only legal bid.':m.choice===m.coach?'✓ The coach agreed with this bid.':m.close?`Close call. The coach also liked ${coach}.`:`The coach favored ${coach}.`;
+ if(lonerBid(m)){
+  const left=m.target-m.score?.[0],chance=stats[m.coach]?.sweep;
+  if(left>2&&left<=4)advice+=` At ${m.score.join('–')}, a four-point solo sweep would have won the game.`;
+  else advice+=' Taking all five alone scores 4 points instead of 2.';
+  if(Number.isFinite(chance))advice+=` Going alone won all five in ${estimatedPct(chance)} of simulations.`
+ }
+ const table=rows.length?`<table class="bidReview"><thead><tr><th scope="col">Bid</th>${showAvg?'<th scope="col">Avg. points</th>':''}${scale?'<th scope="col">Game win chance</th>':''}</tr></thead><tbody>${rows.map(([k,v])=>`<tr${k===m.coach?' class="favored"':''}><th scope="row">${esc(label(k))}</th>${showAvg?`<td>${fmt(scale?stats[k].avg:v)}</td>`:''}${scale?`<td>${esc(estimatedPct(v*scale))}</td>`:''}</tr>`).join('')}</tbody></table>`:'';
+ // Previous saves kept the hand averages in the original explanation only.
+ const earlier=(!showAvg||!rows.length)&&typeof m.nums==='string'?m.nums.split(" Your team's chance to win the game")[0]:'';
+ const redeal=m.r===2&&m.p===st?.dealer&&scale&&m.alts?.find(o=>o[0]==='pass');
+ const pass=!m.cut||m.only?'':redeal?`Passing means a redeal with about a ${estimatedPct(redeal[1]*scale)} chance to win the game.`:'The coach uses a cutoff for passing. Only calls are simulated.';
+ return `<li class="${isMiss(m)?'f':''}"><div class="a">${esc(title)}</div><div>${esc(advice)}</div>${table}${earlier?`<div class="ev">${esc(earlier)}</div>`:''}${pass?`<div class="ev">${esc(pass)}</div>`:''}</li>`
+}
+function cardInsight(m,st){
+ const discard=m.k==='discard',actor=pnp()?name(m.p):'You',kind=discard?'Discard':'Trick '+m.n;
+ const title=`${kind} · ${actor} ${discard?'discarded':'played'} ${m.card}`;
+ if(m.forced)return `<li><div class="a">${esc(title)}</div><div>Only one legal play.</div></li>`;
+ const scale=reviewScale(m),opts=m.opts||[],close=m.gap<TIE,top=opts[0]?.[1];
+ const best=opts.filter(o=>top-o[1]<TIE).map(o=>o[0]),t=st?.ctx?.trump,c=byId(m.card);
+ const both=t&&best.includes('J'+t)&&best.includes('J'+mate(t));
+ const prefix=discard?'discarding ':'playing ';
+ let advice=m.card===m.best?'✓ The coach agreed.':close?`Close call. ${m.best} rated about the same.`:
+  both?'The coach liked either bower.':`The coach favored ${prefix}${m.best}.`;
+ if(!close&&!discard&&st?.trick?.length===1&&t&&c?.r==='A'&&eff(c,t)!==t&&byId(m.best)&&eff(byId(m.best),t)===t){
+  advice=`Leading ${both?'either bower':m.best} can draw out trump and protect ${m.card}.`
+ }
+ const metric=scale?'Chance to win the game':'Average net points';
+ const values=opts.filter(o=>Number.isFinite(o[1])).map(([id,v])=>`<span><b>${esc(id)}</b> ${scale?esc(estimatedPct(v*scale)):fmt(v)}</span>`).join('');
+ return `<li class="${close?'':'f'}"><div class="a">${esc(title)}</div><div>${esc(advice)}</div>${values?`<div class="reviewMetric">${metric}</div><div class="reviewCards">${values}</div>`:''}${m.note?`<div class="ev">${esc(m.note)}</div>`:''}</li>`
+}
+// The same display is used in the overview and on each step of a live or saved replay.
+function mineItem(m,st){
+ if(cardKind(m))return cardInsight(m,st);
+ if(m.k==='bid')return bidInsight(m,st);
+ const actor=pnp()?name(m.p):'You',same=m.choice===m.coach;
+ let title,other;
+ if(m.k==='swap'){title=`Farmer’s hand · ${actor} kept ${m.choice}`;other='keeping '+m.coach}
+ else if(m.k==='defend'){title=`${actor} defended ${m.choice==='alone'?'alone':'with a partner'}`;other=m.coach==='alone'?'defending alone':'defending with a partner'}
+ else{title=`${m.post?'Before the first lead':'Before bidding'} · ${actor} chose to ${bidWord(m.choice)}`;other='to '+bidWord(m.coach)}
+ const advice=same?'✓ The coach agreed.':m.close?'Close call. Both choices rated about the same.':m.k==='declare'?`The coach would ${bidWord(m.coach)}.`:`The coach favored ${other}.`;
+ return `<li class="${isMiss(m)?'f':''}"><div class="a">${esc(title)}</div><div>${esc(advice)}</div><div class="ev">${esc(m.nums||'')}</div></li>`
+}
 function mineHtml(M=H.mine||[]){
  if(!M.length)return '';
- const cost=myCost(M);
- const costs=pnp()?humans().map((h,p)=>h?`${name(p)} ${(M.filter(m=>m.p===p&&m.k==='play'&&!m.forced).reduce((a,m)=>a+(m.gap>=TIE?m.gap:0),0)).toFixed(1)}`:null).filter(Boolean).join(', '):'';
- return `<h3 class="dh3">${pnp()?'Players\' decisions':'Your decisions'}</h3><p class="note">${pnp()?`Points lost to plays this hand: ${costs}.`:cost>=TIE?`Your plays cost about ${cost.toFixed(1)} expected points this hand.`:'Every play was the best one, or within 0.1 points of it.'} Each is judged from what you could see at the time, by the same 300-deal simulation as Hint. Points lost only count gaps of 0.1 or more.${M.some(m=>m.need)?' Near the end of a game the best choice is the one with the best chance to win the game, as the coach suggested it; a gap there is that chance lost, shown in points at that score (divided by what one point was worth then).':''}</p>`}
+ const n=M.reduce((high,m)=>Math.max(high,m.N||0),0);
+ const text=n?`The coach used up to ${n} simulated deals per decision and only the information available at that turn.`:'The coach used only the information available at each turn.';
+ return `<details class="coachMethod"><summary>How the coach estimates outcomes</summary><p>${text} Average points are for this hand, with points for the other team counted as negative.${M.some(reviewScale)?' Win chances cover the whole game, assuming average play in future hands.':''} These estimates can differ from the actual result.</p></details>`
+}
 
 /* ---------- hands kept for review (#127, #133) ---------- */
 const reviewMode=()=>S.dailyOn?.duel?'challenge':S.dailyOn?'daily':gameMode();
@@ -2194,7 +2267,7 @@ function keepHand(){const R=H.record;if(!R||!R.result||!R.result.trump)return;co
 // The finished hands of the game being played, oldest first: back from the newest while each one's score leads into the next.
 function gameHands(){const m=reviewMode(),L=[];let want=S.score;for(let i=handsKept.length-1;i>=0;i--){const h=handsKept[i];if(h.m!==m)continue;const r=h.rec;if(!Array.isArray(r.result.score)||r.result.score[0]!==want[0]||r.result.score[1]!==want[1])break;L.unshift(h);want=r.score;if(!want[0]&&!want[1])break}return L}
 const handLine=(h,i)=>withTable(h.table,()=>{const r=h.rec.result,made=r.who===team(r.maker),mt=r.tricks[team(r.maker)],p2=pnp(),us=p2?'N–S':'us',them=p2?'E–W':'them',X=p2?[]:majorMistakes(h.mine,true),star=!p2&&perfectPlayers(h.mine).includes(0);
- return `<li><button data-hh="${i}"><span><b class="${p2?'':r.who===0?'y':'n'}">${r.who===0?us[0].toUpperCase()+us.slice(1):them[0].toUpperCase()+them.slice(1)} +${r.pts}</b> · ${esc(name(r.maker))} called ${sc(r.trump)}${r.alone?' alone':''} and ${made?`made it with ${mt}`:'got euchred'}<small>Score after: ${us} ${r.score[0]}, ${them} ${r.score[1]}${star?' · ★ perfect hand':X.length?` · ${X.length} big ${X.length===1?'miss':'misses'}`:''}</small></span><span aria-hidden="true" style="flex:none">›</span></button></li>`});
+ return `<li><button data-hh="${i}"><span><b class="${p2?'':r.who===0?'y':'n'}">${r.who===0?us[0].toUpperCase()+us.slice(1):them[0].toUpperCase()+them.slice(1)} +${r.pts}</b> · ${esc(name(r.maker))} called ${sc(r.trump)}${r.alone?' alone':''} and ${made?`made it with ${mt}`:'got euchred'}<small>Score after: ${us} ${r.score[0]}, ${them} ${r.score[1]}${star?' · ★ perfect hand':X.length?` · ${X.length} coaching ${X.length===1?'insight':'insights'}`:''}</small></span><span aria-hidden="true" style="flex:none">›</span></button></li>`});
 function openHands(title,L,none='No finished hands yet.'){
  openSheet(title,L.length?`<p class="note">Newest first. Open one to see every card and the coach's view of each choice.</p><ul class="hh" id="hhL">${L.map((h,i)=>handLine(h,i)).reverse().join('')}</ul>`:`<p>${none}</p>`);
  if(L.length)$('hhL').addEventListener('click',e=>{const b=e.target.closest('[data-hh]');if(b)openReplay(0,L[+b.dataset.hh],()=>openHands(title,L,none))})}
@@ -2231,7 +2304,7 @@ function replaySteps(rec=H.record,log=H.log,mine=H.mine||[]){
   else if(a.a==='discard'){const c=byId(a.c);hands[d].push(up);hands[d]=hands[d].filter(x=>x.id!==a.c);title=`${name(d)} ${verb(d,'pick','picks')} up the ${cs(up)} and ${verb(d,'discard','discards')}`;text=L?'':`Discarded the ${cs(c)}.`;hi=a.c}
   else{const c=byId(a.c);hands[a.p]=hands[a.p].filter(x=>x.id!==a.c);trick.push({p:a.p,c});hi=a.c;title=`Trick ${n+1}: ${name(a.p)} ${verb(a.p,'play','plays')} ${cs(c)}`}
   if(a.a==='play')facesOn=true;
-  const st={ctx,faces:facesOn||a.a==='play'?facesAt(rec.acts.indexOf(a)):null,kind:a.a,p:a.p,title,hands:snap(),trick:trick.map(t=>({p:t.p,c:t.c.id})),up:a.a==='bid'&&a.r===1?up.id:null,hi,tricks:[...tr],sit,dsit,
+  const st={ctx,dealer:d,faces:facesOn||a.a==='play'?facesAt(rec.acts.indexOf(a)):null,kind:a.a,p:a.p,title,hands:snap(),trick:trick.map(t=>({p:t.p,c:t.c.id})),up:a.a==='bid'&&a.r===1?up.id:null,hi,tricks:[...tr],sit,dsit,
    pub:L?L.pub:'',full:L?L.full:'',mine:M,text};
   if(a.a==='play'&&trick.length===4-(sit>=0)-(dsit>=0)){
    const led=eff(trick[0].c,trump),w=win({trick,trump,led}).p;tr[team(w)]++;n++;st.won=w;st.tricks=[...tr];
@@ -2253,7 +2326,7 @@ function rpDraw(){
  const st=RP.steps[RP.i],last=RP.steps.length-1,v=RP.seat;
  const ctr=st.trick.length?st.trick.map(t=>`<span class="rpt t${(t.p-v+4)%4}${t.c===st.hi?' hi':''}">${rpChip(t.c)}</span>`).join(''):st.up?`<span class="rpt up">${rpChip(st.up)}<small>up card</small></span>`:st.hi&&st.kind==='discard'?`<span class="rpt up">${rpChip(st.hi)}<small>discarded</small></span>`:'';
  $('rpTable').innerHTML=[1,2,3,0].map(r=>rpSeat(st,(v+r)%4,r)).join('')+`<div class="rpc">${ctr}</div>`;
- const why=st.mine?`<ul class="log">${mineItem(st.mine)}</ul>`:st.pub?`<p>${esc(st.pub)}</p><p class="ev">${esc(st.full)}</p>`:'';
+ const why=st.mine?`<ul class="log">${mineItem(st.mine,st)}</ul>`:st.pub?`<p>${esc(st.pub)}</p><p class="ev">${esc(st.full)}</p>`:'';
  const x=st.ctx||{},ctxTxt=x.trump?`Trump ${x.trump}, called by ${x.maker===0&&!pnp()?'you':name(x.maker)}${x.alone?' alone':''}`:x.down?`${cs(byId(x.down))} turned down`:'No trump yet';
  const seatTxt=p=>`${name(p)}${st.sit===p||st.dsit===p?' (sitting out)':''}: ${st.hands[p].map(id=>cs(byId(id))).join(' ')||'no cards'}`;
  const ftxt=st.faces?[0,1,2,3].filter(p=>st.faces[p]).map(p=>`${faceText(p,st.faces[p].face,true)}${st.faces[p].bluff?' (bluffing)':''}${st.faces[p].chosen?' (chosen)':''}`).join('. '):'';
@@ -2272,12 +2345,17 @@ const isMiss=m=>cardKind(m)?!m.forced&&m.gap>=TIE:m.choice!==m.coach&&!m.close;
 const tested=m=>cardKind(m)&&!m.forced&&m.opts&&m.opts.length>1&&Math.max(...m.opts.map(o=>o[1]))-Math.min(...m.opts.map(o=>o[1]))>=MAJOR;
 const perfectPlayers=(mine=H.mine||[])=>[0,1,2,3].filter(p=>mine.some(m=>m.p===p&&tested(m))&&!mine.some(m=>m.p===p&&isMiss(m)));
 function mistakesHtml(steps,M=H.mine||[]){
- const X=majorMistakes(M),bigAll=majorMistakes(M,true).length;
  if(!M.length)return '';
- const stars=perfectPlayers(M),moreBig=bigAll-X.length,small=M.filter(isMiss).length-bigAll;
- const star=stars.length?`<p class="star"><span aria-hidden="true">★</span> ${pnp()?`Perfect hand: ${stars.map(p=>esc(name(p))).join(', ')}. Every bid, discard, and play matched the coach or was within 0.1 points of it.`:'Perfect hand! Every bid, discard, and play matched the coach or was within 0.1 points of it.'} <small>(Points lost counts card plays only.)</small></p>`:'';
- if(!X.length)return star&&!pnp()?star:`<h3 class="dh3">What you missed</h3>${star}${`<p class="note">No big misses: nothing cost ${MAJOR} points or more.${small>0?` ${small===1?'One smaller miss is':`${small} smaller misses are`} marked in yellow in the replay.`:''}</p>`}`;
- return `<h3 class="dh3">What you missed</h3>${star}<ul class="log" id="rpMist">${X.map(({m})=>{const i=steps.findIndex(s=>s.mine===m);return mineItem(m).replace(/<\/li>$/,`${i>=0?`<button class="tbtn rpgo" data-s="${i}">See it in the replay</button>`:''}</li>`)}).join('')}</ul>${moreBig>0?`<p class="note">${moreBig===1?'One more big miss':`${moreBig} more big misses`} and ${small} smaller ${small===1?'one':'ones'} are marked in yellow in the replay.</p>`:small>0?`<p class="note">${small===1?'One smaller miss is':`${small} smaller misses are`} marked in yellow in the replay.</p>`:''}`}
+ const X=majorMistakes(M),stars=perfectPlayers(M),more=M.filter(isMiss).length-X.length;
+ const star=stars.length?`<p class="star"><span aria-hidden="true">★</span> ${pnp()?stars.map(p=>esc(name(p))).join(', ')+' · ':''}Perfect hand! Every decision matched the coach or was a close call.</p>`:'';
+ const cards=X.map(({m})=>{
+  const i=steps.findIndex(s=>s.mine===m);
+  return mineItem(m,steps[i]).replace(/<\/li>$/,`${i>=0?`<button class="tbtn rpgo" data-s="${i}">See it in the replay</button>`:''}</li>`)
+ }).join('');
+ const extra=more>0?`${more} ${cards?'more ':''}${more===1?'decision is':'decisions are'} highlighted in the replay.`:!cards&&!star?'No other decisions to review this hand.':'';
+ return `<h3 class="dh3 coachTitle">Coaching insights</h3>${star}${cards?`<ul class="log" id="rpMist">${cards}</ul>`:''}${extra?`<p class="note coachNote">${extra}</p>`:''}`
+}
+
 // src: a kept hand (keepHand) to review instead of the one at the table, with the list it came from.
 function openReplay(at=0,src=null,back=null){withTable(src?src.table:S.table,()=>openReplayAt(at,src,back))}
 function openReplayAt(at,src,back){
@@ -2286,14 +2364,15 @@ function openReplayAt(at,src,back){
  const J=[['Deal',0]];steps.forEach((s,i)=>{if(s.kind==='play'&&steps[i-1]&&(steps[i-1].kind!=='play'||steps[i-1].won!=null))J.push([`Trick ${J.filter(j=>/^Trick/.test(j[0])).length+1}`,i])});
  if(steps[steps.length-1].kind==='result')J.push(['Result',steps.length-1]);
  const jumps=J.map(([l,i],k)=>`<button class="tbtn" data-j="${i}" data-n="${k+1<J.length?J[k+1][1]:steps.length}">${l}</button>`).join('');
- openSheet('Hand review',`${CLUB&&forkChoices(steps).length?`<button id="forkHand" class="btn pri">${ci('branch',18)} What if? Try another play</button>`:''}${src?`<div class="dkb"><button class="btn sm" id="rpBack">‹ All hands</button><button class="btn sm" id="rpRep">Report this hand</button></div>`:''}${mistakesHtml(steps,M)}${mineHtml(M)}
-  <h3 class="dh3">Replay</h3>
+ openSheet('Hand review',`${src?`<div class="dkb"><button class="btn sm" id="rpBack">‹ All hands</button><button class="btn sm" id="rpRep">Report this hand</button></div>`:''}${mistakesHtml(steps,M)}${mineHtml(M)}
+  ${CLUB&&forkChoices(steps).length?`<button id="forkHand" class="btn pri">${ci('branch',18)} What if? Try another play</button>`:''}
+  <div class="replayBody"><h3 class="dh3">Replay</h3>
   <div id="rpJump" class="rpj">${jumps}</div>
   <div id="rpStep" aria-live="polite"></div>
   <div id="rpTable" class="rpt-table" aria-hidden="true"></div>
   <p id="rpCards" class="sr"></p>
   <div id="rpWhy" aria-live="polite"></div>
-  <div class="rrow rpnav"><button class="btn" id="rpPrev">‹ Back</button><button class="btn pri" id="rpNext">Next ›</button></div>
+  <div class="rrow rpnav"><button class="btn" id="rpPrev">‹ Back</button><button class="btn pri" id="rpNext">Next ›</button></div></div>
   <p class="note">Every hand is shown, with each computer player's numbers. Use the arrow keys or Back and Next.</p>`);
  if(CLUB&&$('forkHand'))$('forkHand').onclick=()=>openExplore(src,back,RP?.i);
  if(src){$('rpBack').addEventListener('click',()=>back?back():closeSheet());$('rpRep').addEventListener('click',()=>openReport(src))}
@@ -2304,8 +2383,23 @@ function openReplayAt(at,src,back){
 // Major mistakes come first in the review: plays that cost 0.3 points or more, and bids where the coach disagreed
 // by 0.3 or more (not a close call), biggest first, at most 3.
 const MAJOR=0.3;
-// The end-of-hand line for one player: a star, the number of big misses (all of them, not just the 3 listed), or points lost.
-function missLine(mine,cost){const X=majorMistakes(mine,true);return perfectPlayers(mine).includes(0)?' ★ Perfect hand!':X.length?` What you missed: ${X.length} big ${X.length===1?'miss':'misses'} in Hand review.`:cost>=TIE?` Your plays cost about ${cost.toFixed(1)} points: see Hand review.`:''}
+// Ask about a game-winning loner only if the original bid qualified, the
+// partnered sweep didn't finish the game, and the coach actually favored it.
+function missLine(mine,cost,hand=null){
+ if(perfectPlayers(mine).includes(0))return ' ★ Perfect hand!';
+ const choices=majorMistakes(mine,true);
+ if(hand?.maker===0&&!hand.alone&&hand.tricks[0]===5){
+  const bid=choices.slice(0,3).find(({m})=>m.p===0&&lonerBid(m))?.m;
+  if(bid){
+   const left=bid.target-bid.score?.[0];
+   if(left>2&&left<=4)return ' Could a loner have won the game?';
+   if(left>4)return ' Could you have swept alone?'
+  }
+ }
+ const n=choices.length;
+ return n?` ${n} ${n===1?'decision':'decisions'} worth a closer look.`:cost>=TIE?' Explore another play in Hand review.':''
+}
+
 function majorMistakes(mine=H.mine||[],all=false){
  const X=mine.map(m=>({m,size:cardKind(m)?(m.forced?0:m.gap):m.choice!==m.coach&&!m.close?m.size||0:0})).filter(x=>x.size>=MAJOR).sort((a,b)=>b.size-a.size);
  return all?X:X.slice(0,3)}
@@ -2664,7 +2758,7 @@ function missList(all=false){const done=new Set(all?[]:cleanPractice(S.practice)
 function missSpot({h,m,key}){const steps=withTable(null,()=>replaySteps(h.rec,h.log,h.mine)),i=steps.findIndex(s=>s.mine===m);if(i<1)return null;
  const a=steps[i-1],up=byId(h.rec.deal.up),d=h.rec.dealer,trick=a.won==null?a.trick.map(t=>({p:t.p,c:byId(t.c)})):[],hand=a.hands[0].map(byId),x=a.ctx,mineAct=h.rec.acts[m.ai];if(m.k==='discard')hand.push(up);
  const gone=h.rec.acts.slice(0,m.ai).filter(z=>z.a==='play').map(z=>z.c).filter(id=>!trick.some(t=>t.c.id===id));
- return {type:'spot',cat:m.cat,k:m.k,r:m.r,forced:m.forced,d,up,hand,trump:x.trump,maker:x.maker,alone:x.alone,trick,led:trick.length?eff(trick[0].c,x.trump):null,tricks:[...a.tricks],gone,score:m.score,target:m.target,late:m.late,key,day:h.d,did:cardKind(m)?m.card:m.choice,seen:mineAct,
+ return {type:'spot',cat:m.cat,k:m.k,r:m.r,forced:m.forced,d,up,hand,trump:x.trump,maker:x.maker,alone:x.alone,trick,led:trick.length?eff(trick[0].c,x.trump):null,tricks:[...a.tricks],gone,score:m.score,target:m.target,late:m.late,pw:reviewScale(m),key,day:h.d,did:cardKind(m)?m.card:m.choice,seen:mineAct,
   choices:(m.opts?m.opts.map(o=>({id:o[0],label:cs(byId(o[0])),ev:o[1]})):m.alts.map(o=>({id:o[0],label:prBid(o[0],d===0),ev:o[1]}))).filter(o=>Number.isFinite(o.ev))}}
 function startPractice(k){const miss=k===PR_MISS?missList().slice(0,PR_N):null,Q=miss?miss.map(missSpot).filter(Boolean):null;if(Q&&!Q.length)return;
  LS={pr:k,Q,n:Q?Q.length:PR_N,i:0,right:0,q:Q?Q[0]:genSpot(k),sel:new Set(),done:false,ok:false,why:'',pick:null};renderLearn();$('learn').scrollTop=0}
@@ -2683,7 +2777,13 @@ function spotReason(q,id){const t=q.trump,h=q.hand;
  const w=win({trick:q.trick,trump:t,led:q.led}),beats=pow(c,t,q.led)>pow(w.c,t,q.led),lastUp=q.trick.length===3-(q.alone?1:0),any=q.choices.some(o=>pow(byId(o.id),t,q.led)>pow(w.c,t,q.led));
  if(w.p===2)return beats?`Your partner’s ${cs(w.c)} may not hold up, and this makes the trick safer.`:`Your partner is winning with the ${cs(w.c)}, so keep your better cards.`;
  return beats?lastUp?'You play last, and it is enough to win the trick.':su===t&&q.led!==t?'You are out of the suit led, so trump can take the trick.':`It beats ${NAMES[w.p]}’s ${cs(w.c)}.`:any?'Winning this trick would cost more than it is worth.':'Nothing you may play wins this trick, so give up the least.'}
-function explainSpot(q,{chosen,best}){const near=q.choices.filter(o=>o.id!==best.id&&best.ev-o.ev<TIE).map(o=>o.label),f=o=>q.k==='bid'&&o.id==='pass'?`passing is worth ${fmt(o.ev)}, the bar for a call`:`${/^[OP]/.test(o.label)&&q.k==='bid'?o.label[0].toLowerCase()+o.label.slice(1):o.label} averaged ${fmt(o.ev)}`;
+function explainSpot(q,{chosen,best}){
+ if(q.pw){
+  const odds=[...new Set([best,chosen])].filter(o=>o.id!=='pass').map(o=>o.label+' '+estimatedPct(o.ev*q.pw));
+  const pass=best.id==='pass'||chosen.id==='pass'?' The coach uses a cutoff for passing.':'';
+  return `${best.label}. ${spotReason(q,best.id)}${odds.length?' Estimated chance to win the game with each choice — '+odds.join(' · ')+'.':''}${pass}`
+ }
+ const near=q.choices.filter(o=>o.id!==best.id&&best.ev-o.ev<TIE).map(o=>o.label),f=o=>q.k==='bid'&&o.id==='pass'?`passing is worth ${fmt(o.ev)}, the bar for a call`:`${/^[OP]/.test(o.label)&&q.k==='bid'?o.label[0].toLowerCase()+o.label.slice(1):o.label} averaged ${fmt(o.ev)}`;
  return `${best.label}${near.length?` (or ${andList(near)}, about the same)`:''}. ${spotReason(q,best.id)} Over ${NPLAY} simulated deals, ${f(best)}${chosen.id!==best.id?`; ${f(chosen)}`:''} points for your team${q.score&&q.late?', weighed for the score':''}.${q.did!=null&&q.did!==best.id&&q.did!==chosen.id?` At the table you chose ${(q.choices.find(o=>o.id===q.did)||{label:'another'}).label}.`:''}`}
 function renderSpot(el){const q=LS.q,title=prTopic(LS.pr);
  if(LS.i>=LS.n){const left=LS.pr===PR_MISS?missList().length:0;
@@ -3330,7 +3430,7 @@ function clubTable(V,U,plays){
   $('ctr').innerHTML=clubResultCard(V,over,outcome);
   if(U.act){
    const m=U.msg||'',extra=m.slice(m.indexOf('.',m.indexOf('+'))+1).trim();
-   $('msg').textContent=V.table.daily?.duel?`Challenge ${V.table.daily.duel} · Hand ${V.table.daily.round} of 3`:V.table.daily?(m.includes('practice')?'Practice complete':'Your first try is saved.'):extra&&/graduat/i.test(extra)?extra:over?`Final score  ${V.score[0]} – ${V.score[1]}`:extra.split('. ').slice(0,1).join(' ');
+   $('msg').textContent=V.table.daily?.duel?`Challenge ${V.table.daily.duel} · Hand ${V.table.daily.round} of 3`:V.table.daily?(m.includes('practice')?'Practice complete':'Your first try is saved.'):extra&&/graduat/i.test(extra)?extra:over?`Final score  ${V.score[0]} – ${V.score[1]}`:extra.split('. ')[0];
    if($('msg').textContent.length>100)$('msg').textContent='';
    if((over||outcome.march)&&(outcome.us||V.table.pnp))clubSparkles($('ctr').querySelector('.winCard'));
    if(canExplore()){
@@ -3412,7 +3512,10 @@ function openExplore(src=null,back=null,at=null){
   for(const b of $('labOpts').children)b.setAttribute('aria-pressed',String(b.dataset.try===id));
   const ev=c=>st.mine.opts?.find(o=>o[0]===c)?.[1],diff=ev(id)-ev(st.hi);
   const line=(l,n,t)=>`<div><span>${l}</span><b>${scoreText(n,n>0?tm:1-tm)}</b><small>${t[tm]} of 5 tricks</small></div>`;
-  const judgment=id===st.hi?'This is the card from the game.':!Number.isFinite(diff)?'':Math.abs(diff)<.1?'The coach saw these two plays as a close call.':`Using only what ${table?names[st.p]:'you'} knew then, the coach valued ${id} about ${Math.abs(diff).toFixed(1)} ${st.mine.need?'point-equivalents':'points'} ${diff>0?'higher':'lower'} than ${st.hi}.`;
+  const scale=reviewScale(st.mine),who=table?names[st.p]:'you';
+  const judgment=id===st.hi?'This is the card from the game.':!Number.isFinite(diff)?'':Math.abs(diff)<TIE?'The coach saw these two plays as a close call.':
+   scale?`Based on what ${who} knew then, the coach estimated a game win chance of ${esc(estimatedPct(ev(id)*scale))} with ${id} and ${esc(estimatedPct(ev(st.hi)*scale))} with ${st.hi}.`:
+   `Based on what ${who} knew then, ${id} averaged ${Math.abs(diff).toFixed(1)} ${diff>0?'more':'fewer'} points than ${st.hi}.`;
   $('labResult').innerHTML=`<div class="compare">${line('Actual hand',actualNet,actual.tricks)}${line('Sim · '+st.hi,base.net,base.tricks)}${line('Sim · '+id,alt.net,alt.tricks)}</div>
   <p>${judgment}</p><h4>How ${id} could play out</h4>
   ${alt.rows.map(({trick,n,w})=>`<div class="simTrick"><small>${n}</small><span>${trick.map(({p,c})=>`<b title="${names[p]}" class="${p===w?'won':''} ${red(c.s)?'tRed':''}">${c.id}</b>`).join('')}</span><strong>${names[w]}</strong></div>`).join('')}
