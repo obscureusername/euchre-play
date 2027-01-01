@@ -428,3 +428,48 @@ body:has(#app:is([data-screen=keeper],[data-screen=setup],[data-screen=learn],[d
 @media(max-width:400px){#app[data-screen=home] #home .round{width:40px;height:40px}#hmMe span+span{max-width:31vw}#app[data-screen=home] .lobbyHead{gap:4px}}
 @media(max-width:345px){#hmMe small{display:none}.lobbyHead>div{gap:5px}#app[data-screen=home] #home .round{width:36px;height:36px}}
 
+
+/* Court portraits. One sheet for all 12 players, with the columns in suit order. */
+.portraitRound,.hm-av,.av,.meav:not(:empty),.avb,#pfPortrait{position:relative}
+.courtPortrait{display:grid;position:absolute;inset:0;place-items:center;overflow:hidden;border-radius:50%;color:#112233;background:#fff4cb;font:700 12px/1 var(--ui);text-shadow:none;pointer-events:none;user-select:none}
+.courtPortrait:after{content:"";position:absolute;inset:-3%;background-image:url("court.webp");background-position:var(--court-x) var(--court-y);background-size:400% 300%;background-repeat:no-repeat}
+#app[data-screen=home] #home .portraitRound,#game .seat .av,#game .meav:not(:empty){border-color:#efcb84;box-shadow:0 0 0 1px #392511a1,0 2px 4px #00171559}
+#app[data-screen=home] #home .portraitRound{flex:none;border:2px solid #f4d38d}
+#game .av .courtPortrait:after,#game .meav .courtPortrait:after,.portraitRound .courtPortrait:after{inset:-8%}
+#game .turn .av,#game .turn .meav:not(:empty){box-shadow:0 0 0 1px #473109,0 0 0 3px var(--hi),0 0 12px #fbd26388}
+#game .seat.turn .av{border-color:#fff3ca}
+.sheet-in:has(#pfBox){max-width:474px}
+#sheet .sh-h{z-index:2}
+#pfBox{color:#123e34;--court-trim:#dbc496;--court-dark:#104837;--court-paper:#fffaf0}
+.courtHead{display:grid;align-items:center;grid-template-columns:clamp(76px,24vw,101px) 1fr;gap:clamp(13px,4vw,21px);margin:6px 3px 0}
+#pfPortrait{aspect-ratio:1;border-radius:50%;border:3px solid #f2d288;box-shadow:0 0 0 1px #9c743c,0 0 0 4px #fffbec,0 0 0 5px #dbc49680,0 4px 10px #6a491f28}
+.courtHead label{display:flex;gap:7px;align-items:baseline;flex-wrap:wrap;font:700 14px/1.2 var(--ui)}
+.courtHead small{color:#746859;font-size:12px;font-weight:400}
+#pfN{margin:5px 0 6px;display:block;background:#fffef9;color:#102f28;border:1px solid #cdbd9e;border-radius:10px;padding:9px 12px;height:43px;font:500 17px/1.2 var(--ui);color-scheme:light}
+#pfN::placeholder{color:#766d5c}
+#pfCourtName{display:flex;align-items:center;gap:6px;font:700 16px/1.25 var(--display);letter-spacing:-.025em}
+.courtPip{color:#111f31;font:20px/1 Georgia,serif}.courtPip.warm{color:#b62e25}
+#pfBox .courtTitle{display:flex;align-items:center;gap:12px;margin:21px 0 14px;text-transform:uppercase;font:700 11px/1.2 var(--ui);letter-spacing:.145em;text-align:center;color:#74603a}
+.courtTitle:before,.courtTitle:after{content:"";flex:1;height:1px;background:var(--court-trim)}
+#pfBox .avs,.wl .avs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:min(100%,376px);gap:clamp(10px,3vw,15px);margin:0 auto;padding:2px 5px 5px}
+#pfBox .avb,.wl .avb{display:block;min-height:44px;width:100%;aspect-ratio:1;border-radius:50%;border:2px solid #fffdf3;box-shadow:0 0 0 1px #c6a467aa,0 2px 4px #66442326;background:#fff6cb;padding:0;transition:box-shadow .15s,transform .15s}
+#pfBox .avb[aria-pressed=true],.wl .avb[aria-pressed=true]{border-color:#ffde92;box-shadow:0 0 0 3px #0d523e,0 3px 7px #05221842}
+#pfBox .avb:focus-visible{outline:3px solid #2348a4;outline-offset:5px}
+.courtCheck{display:none;position:absolute;right:-2%;bottom:0;place-items:center;border-radius:50%;width:31%;min-width:18px;aspect-ratio:1;background:#0d523e;border:2px solid #fffaf0;box-shadow:0 1px 3px #46372340;pointer-events:none}
+.courtCheck:after{content:'';width:48%;height:25%;border:solid white;border-width:0 0 2px 2px;transform:translateY(-13%) rotate(-45deg)}
+.avb[aria-pressed=true] .courtCheck{display:grid}
+@media(hover:hover){#pfBox .avb:hover{transform:translateY(-2px)}}
+#pfBox .avb:active{transform:scale(.96)}
+.courtToggle{display:flex;align-items:center;justify-content:space-between;cursor:pointer;gap:12px;border-top:1px solid #dfd4b9;margin-top:14px;padding:12px 0 6px;font:700 16px/1.28 var(--ui);min-height:48px}
+#pfA{cursor:pointer;flex:none;margin:0;appearance:none;-webkit-appearance:none;border-radius:30px;width:46px;height:27px;background:#807c70;padding:3px;transition:background .15s;border:none}
+#pfA:before{content:"";display:block;width:21px;height:21px;background:white;border-radius:100%;box-shadow:0 1px 3px #001d1a50;transition:transform .18s}
+#pfA:checked{background:#0e5b44}
+#pfA:checked:before{transform:translateX(19px)}
+#pfBox .note{font:400 13px/1.4 var(--ui);color:#635e50;margin:0}
+@media(max-height:710px){
+ .sheet-in:has(#pfBox){max-height:93dvh}
+ #pfBox .avs{max-width:290px;gap:10px}.courtHead{grid-template-columns:74px auto;gap:14px}
+ #pfBox .courtTitle{margin:15px 0 12px}.courtToggle{margin-top:10px}
+}
+@media(max-width:350px){.courtHead{grid-template-columns:65px auto}.courtHead small{font-size:11px}#pfCourtName{font-size:14px}}
+@media(forced-colors:active){#pfA{appearance:auto}#pfA:before{display:none}.courtPortrait:after{forced-color-adjust:none}.avb[aria-pressed=true]{outline:3px solid Highlight}}

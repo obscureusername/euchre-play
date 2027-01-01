@@ -1660,7 +1660,7 @@ function openData(){hold('modal',true);
  $('dBack').addEventListener('click',openBackup);$('dRest').addEventListener('click',()=>openRestore());
  $('dExport').addEventListener('click',()=>{openSheet('Your statistics',`<textarea id="dExT" rows="14" readonly aria-label="Your statistics as text">${esc(statsExport())}</textarea><div class="rrow"><button class="btn pri" id="dExC">Copy</button><button class="btn" id="dExB">Back</button><span id="dExS" class="note" aria-live="polite"></span></div>`);
   $('dExC').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('dExT').value);$('dExS').textContent='Copied.'}catch(e){$('dExT').focus();$('dExT').select();$('dExS').textContent="Couldn't copy here. The text is selected: copy it from the box."}});$('dExB').addEventListener('click',openData)});
- $('dPrefs').addEventListener('click',()=>ask('Reset preferences?','table theme, card style and colors, avatars at the table, accessibility options, sound and vibration, game speed, coaching, cutting the deck, and how claims are shown, back to their defaults.','house rules, the game in progress, your statistics, lessons, and the Score tab.','Reset preferences',()=>{resetPrefs();openSheet('Your data','<p>Preferences are back to their defaults.</p>')}));
+ $('dPrefs').addEventListener('click',()=>ask('Reset preferences?','table theme, card style and colors, portraits at the table, accessibility options, sound and vibration, game speed, coaching, cutting the deck, and how claims are shown, back to their defaults.','house rules, the game in progress, your statistics, lessons, and the Score tab.','Reset preferences',()=>{resetPrefs();openSheet('Your data','<p>Preferences are back to their defaults.</p>')}));
  $('dStats').addEventListener('click',()=>ask('Reset statistics?','games, wins, hands counted, Your games, challenge results, the hands kept for review, hints per day, points lost, deal statistics, your decision tallies, practice results, and your Euchre IQ.','the game in progress, daily deal results (a used first try stays used), lessons, graduation, preferences, and the Score tab.','Reset statistics',()=>{resetStats();openSheet('Your data','<p>Statistics are cleared.</p>')}));
  $('dAll').addEventListener('click',()=>ask('Erase all game data?','everything this game keeps on this device: the game in progress, statistics, lessons, graduation, daily deal results, the Score tab, settings, and house rules. This can\'t be undone.','nothing. The game starts fresh, as on first launch. It leaves one small note, with no game data in it, saying which save was erased, so a copy of the game still open in another tab or window can\'t bring it back. Close other copies of the game first if you can.','Erase everything',eraseAll))}
 // Your data, phase 2 (#131): delete one saved game or the game history on its own, and read your statistics as text.
@@ -2373,11 +2373,11 @@ function drawTableBody(V,U){
  $('tk').textContent=V.trump?(pnpV?`Tricks: N–S ${V.tricks[0]} · E–W ${V.tricks[1]}`:`Tricks: us ${V.tricks[0]} · them ${V.tricks[1]}`):'';
  drawDealBtn(V.fairCode,V.fairCheck); // always drawn, so a missing code can never leave the last state showing
  for(const r of [1,2,3]){const p=(me+r)%4,e=$('seat'+r);e.className=e.className.replace(/ turn/g,'')+(V.turn===p?' turn':''); // seat elements are positions; the table turns to face the seat
-  e.innerHTML=`${U.avatars?`<div class="av" aria-hidden="true">${U.avatars[p]}</div>`:''}<div class="nm">${nameV(V,p)}</div><div class="badges">${badges(V,p)}</div><div class="backs" role="img" aria-label="${V.counts[p]} cards">${'<i></i>'.repeat(V.counts[p])}</div>`}
+  e.innerHTML=`${U.avatars?`<div class="av" aria-hidden="true">${courtArt(U.avatars[p])}</div>`:''}<div class="nm">${nameV(V,p)}</div><div class="badges">${badges(V,p)}</div><div class="backs" role="img" aria-label="${V.counts[p]} cards">${'<i></i>'.repeat(V.counts[p])}</div>`}
  $('ctr').innerHTML=V.up?`<div class="upw">${face(byId(V.up),'div',V.down?'down':'')}<small>${V.down?'Turned down':'Up card'}</small></div>`:
   V.trick.map(({p,c,li})=>(c=byId(c),li>=0?`<button class="spot p${(p-me+4)%4} ${V.win===p?'win':''}${U.fresh===c.id?' nw':''}" data-li="${li}" aria-label="${nameV(V,p)} played ${cardName(c)}. Why?">${face(c)}</button>`:`<div class="spot p${(p-me+4)%4} ${V.win===p?'win':''}${U.fresh===c.id?' nw':''}">${face(c)}</div>`)).join('');
  $('me').className='me'+(V.turn===me?' turn':'');
- {const a=$('meav');if(a)a.textContent=U.avatars&&!U.cover?U.avatars[me]:''}
+ {const a=$('meav');if(a)a.innerHTML=U.avatars&&!U.cover?courtArt(U.avatars[me]):''}
  $('mename').textContent=!pnpV?'You':U.cover?'':nameV(V,me);
  $('mebadges').innerHTML=badges(V,me);
  {const fp=$('facepick');if(fp){const show=canPickFaceV(V,U);fp.hidden=!show;fp.innerHTML=show?`<span class="fpl">Your face:</span>${Object.entries(FACES).map(([k,[e,l]])=>{const on=!!(V.faces[me]&&V.faces[me].face===k);return `<button class="fpb${on?' on':''}" data-face="${k}" aria-pressed="${on}" aria-label="${esc(l.replace('looks','Look').replace('has','Keep'))}">${e}</button>`}).join('')}`:''}}
@@ -2915,7 +2915,7 @@ try{if(typeof history!=='undefined'&&history&&typeof history.pushState==='functi
 function syncOptions(){const R={...S,...(S.pending||{})};$('optCut').checked=S.cut===true;$('optStick').checked=R.stick;$('optAlone').checked=R.alone;$('optCanadian').checked=!!R.canadian;$('optTableTalk').checked=!!R.tableTalk;$('optAceNoFace').checked=!!R.aceNoFace;$('optFarmer').value=farmerForm(R);$('optNoTrump').checked=!!R.noTrump;$('optDefendAlone').checked=!!R.defendAlone;$('optClaim').checked=!!R.claim;$('optClaimShow').value=S.claimShow==='all'?'all':'out';cardOptions();$('optCardColors').value=S.cardColors==='br'?'br':'rb';$('optSound').value=sfxOf().p;if(!isSpeed(S.speed))S.speed='normal';$('optSpeed').value=S.speed;if(!COACHING.includes(S.coaching))S.coaching='request';$('optCoaching').value=S.coaching;if(S.revealSound==null)S.revealSound=true;$('optDiff').value=LVL[R.diff]?R.diff:S.diff;$('optTarget').value=String(S.nextTarget??(TARGETS.includes(S.target)?S.target:10));targetNote();settingsSums()}
 // What each section of Settings holds now, under its name.
 function settingsSums(){const R={...S,...(S.pending||{})},pick=id=>{const e=$(id),o=e&&e.options&&e.options[e.selectedIndex];return o?o.textContent:''},set=(k,t)=>{const e=$('setSum-'+k);if(e)e.textContent=t};
- set('rules',`${LEVEL_NAME[R.diff]||'Medium'} opponents, to ${S.nextTarget??gameTarget()}`);set('game',`${pick('optSpeed')} speed`);set('coach',pick('optCoaching'));set('look',themeName(themeOf(S)));set('sound',pick('optSound'));set('prof',`${AV_OF(profile().av)[1]} ${profile().name||'Name and avatar'}`);set('a11y','Text size, large cards, four colors, contrast, motion')} // the Settings controls show this game's rules (and any change waiting for the next hand)
+ set('rules',`${LEVEL_NAME[R.diff]||'Medium'} opponents, to ${S.nextTarget??gameTarget()}`);set('game',`${pick('optSpeed')} speed`);set('coach',pick('optCoaching'));set('look',themeName(themeOf(S)));set('sound',pick('optSound'));set('prof',`${profile().name?profile().name+' · ':''}${AV_OF(profile().av).name}`);set('a11y','Text size, large cards, four colors, contrast, motion')} // the Settings controls show this game's rules (and any change waiting for the next hand)
 function settleGame(){
  const E=S.ended;delete S.ended; // closed at a scored hand's result, before Next hand: the deal passes on once, as Next hand would
  if(!S.dailyOn&&Math.max(...S.score)>=gameTarget()){S.score=[0,0];S.graduation=null;applySetup(gameMode());startNextTarget();setGameTo();S.dealer=(S.dealer+1)%4;save()}
@@ -2924,25 +2924,60 @@ function settleGame(){
 /* ---------- Player profile and avatars (#130), and the first-time welcome (#137) ---------- */
 // Your name and avatar stay on this device. The computer players' avatars come from the game's id, so they are the same
 // people each time a game is opened; they never use the game's random numbers and mean nothing about how a seat plays.
-const AVATARS=[['fox','🦊','Fox'],['owl','🦉','Owl'],['bear','🐻','Bear'],['frog','🐸','Frog'],['panda','🐼','Panda'],['lion','🦁','Lion'],['tiger','🐯','Tiger'],['koala','🐨','Koala'],['raccoon','🦝','Raccoon'],['wolf','🐺','Wolf'],['octopus','🐙','Octopus'],['unicorn','🦄','Unicorn']];
-const AV_OF=k=>(AVATARS.find(a=>a[0]===k)||AVATARS[0]);
-const profile=()=>{const x=S.profile&&typeof S.profile==='object'?S.profile:{};return {name:cleanName(x.name),av:AV_OF(x.av)[0]}};
-const setProfile=x=>{S.profile={...profile(),...x};S.profile.name=cleanName(S.profile.name);save();if(CLUB&&onHome&&!setupOn&&!$('home').hidden)clubHome()};
+// Map pre-portrait saves and backups without rewriting their contents on load.
+const formerFaces=['fox','owl','bear','frog','panda','lion','tiger','koala','raccoon','wolf','octopus','unicorn'];
+const AVATARS=['Jack','Queen','King'].flatMap((rank,row)=>['♠','♥','♣','♦'].map((suit,col)=>({
+ id:rank[0]+'SHCD'[col],rank:rank[0],suit,name:rank+' of '+SN[suit],col,row
+})));
+const AV_OF=k=>AVATARS.find(a=>a.id===k)||AVATARS[formerFaces.indexOf(k)]||AVATARS[0];
+// Only values from the court above reach markup, even when a saved profile was imported.
+// The corner index remains legible if the sheet of illustrations cannot be loaded.
+function courtArt(k){
+ const a=AV_OF(k);
+ return `<i class="courtPortrait" data-court="${a.id}" style="--court-x:${a.col*100/3}%;--court-y:${a.row*50}%" aria-hidden="true">${a.rank}${a.suit}</i>`
+}
+const profile=()=>{const x=S.profile&&typeof S.profile==='object'?S.profile:{};return {name:cleanName(x.name),av:AV_OF(x.av).id}};
+const setProfile=x=>{S.profile={...profile(),...x};S.profile.name=cleanName(S.profile.name);S.profile.av=AV_OF(S.profile.av).id;save();if(CLUB&&onHome&&!setupOn&&!$('home').hidden)clubHome()};
 // Motion (#138) is only ever drawn over a table that is already in its new state, so nothing waits for it. The card just
 // played moves in from its seat, once: a redraw doesn't start it again. A new hand's cards rise as they are dealt.
 let lastTop=null,dealtFor=null;
 const newDeal=()=>{const n=H!==dealtFor;dealtFor=H;return n&&H.phase==='bid1'};
 function freshCard(){const t=H.trick.length?H.trick[H.trick.length-1].c.id:null,n=t!==lastTop?t:null;lastTop=t;return n}
-function seatAvatars(){if(S.avatars==='off')return null;const me=profile().av,L=AVATARS.map(a=>a[0]).filter(k=>k!==me);let h=2166136261;for(const ch of String(S.sid))h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0;
- return [me,...[0,1,2].map(()=>{const k=L.splice(h%L.length,1)[0];h=Math.imul(h^(h>>>13),16777619)>>>0;return k})].map(k=>AV_OF(k)[1])}
-const avPick=cur=>`<div class="avs" role="group" aria-label="Avatar">${AVATARS.map(([k,e,n])=>`<button class="avb" data-av="${k}" aria-pressed="${k===cur}" aria-label="${n}"><span aria-hidden="true">${e}</span></button>`).join('')}</div>`;
+function seatAvatars(){
+ if(S.avatars==='off')return null;
+ // Distinct silhouettes and all four suit colors. No dependence on the cards or the game's RNG.
+ const me=AV_OF(profile().av),suits=[0,1,2,3].filter(i=>i!==me.col),ranks=[0,1,2].filter(i=>i!==me.row);
+ let h=2166136261;
+ for(const ch of String(S.sid))h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0;
+ const take=pool=>{h=Math.imul(h^(h>>>13),16777619)>>>0;return pool.splice(h%pool.length,1)[0]};
+ ranks.push(take([0,1,2]));
+ return [me.id,...[1,2,3].map(()=>AVATARS[take(ranks)*4+take(suits)].id)]
+}
+const avPick=cur=>`<div class="avs" role="group" aria-label="Choose a portrait">${AVATARS.map(a=>`<button type="button" class="avb" data-av="${a.id}" aria-pressed="${a.id===cur}" aria-label="${a.name}" title="${a.name}">${courtArt(a.id)}<i class="courtCheck" aria-hidden="true"></i></button>`).join('')}</div>`;
 const avMark=(box,k)=>{for(const b of box.querySelectorAll?.('[data-av]')||[])b.setAttribute('aria-pressed',String(b.dataset.av===k))};
+const courtLabel=k=>{const a=AV_OF(k);return `<span aria-hidden="true" class="courtPip${red(a.suit)?' warm':''}">${a.suit}</span>${a.name}`};
 function openProfile(){hold('modal',true);const x=profile();
- openSheet('Player profile',`<div id="pfBox"><label class="rl" for="pfN">Name (optional)</label><input class="kin" id="pfN" maxlength="12" autocomplete="nickname" value="${esc(x.name)}"><p class="note">Greets you on Home, and fills your seat in pass and play. It stays on this device.</p>
-  <h3 class="dh3">Avatar</h3>${avPick(x.av)}<label class="a11l"><span>Show avatars at the table</span><input type="checkbox" id="pfA" style="width:22px;height:22px"${S.avatars==='off'?'':' checked'}></label><p class="note">On small screens the table hides them to keep the cards large.</p></div>`);
+ openSheet('Player profile',`<div id="pfBox">
+  <div class="courtHead">
+   <div id="pfPortrait">${courtArt(x.av)}</div>
+   <div><label for="pfN">Display name <small>Optional</small></label>
+   <input class="kin" id="pfN" maxlength="12" autocomplete="nickname" placeholder="Guest" value="${esc(x.name)}">
+   <div id="pfCourtName" aria-live="polite">${courtLabel(x.av)}</div></div>
+  </div>
+  <h3 class="courtTitle">Choose a portrait</h3>${avPick(x.av)}
+  <label class="courtToggle"><span>Show portraits at the table</span><input type="checkbox" id="pfA"${S.avatars==='off'?'':' checked'}></label>
+  <p class="note">Your profile saves automatically on this device. Small screens may hide portraits to keep the cards large.</p>
+ </div>`);
  $('pfN').addEventListener('input',e=>{setProfile({name:e.target.value});settingsSums()});
  $('pfA').addEventListener('change',e=>{S.avatars=e.target.checked?'auto':'off';save();render()});
- $('pfBox').addEventListener('click',e=>{const b=e.target.closest('[data-av]');if(!b)return;setProfile({av:b.dataset.av});avMark($('pfBox'),b.dataset.av);render()})}
+ $('pfBox').addEventListener('click',e=>{
+  const b=e.target.closest('[data-av]');if(!b)return;
+  const k=AV_OF(b.dataset.av).id;
+  setProfile({av:k});avMark($('pfBox'),k);
+  $('pfPortrait').innerHTML=courtArt(k);$('pfCourtName').innerHTML=courtLabel(k);
+  settingsSums();render()
+ })
+}
 // Shown once, on a device with no earlier save: everything on it is optional, and Skip changes nothing. A save from
 // before the welcome counts as welcomed. Closed halfway, it comes back next time.
 const WEL=[['new','I’m new to euchre','Easy opponents, and the coach explains every choice','easy','auto'],['some','I know how to play','Medium opponents, and hints when you ask','medium','request'],['pro','I play a lot','Hard opponents, and hints when you ask','hard','request']];
@@ -3006,7 +3041,7 @@ function lastGame(){const D=S.dailyOn||S.lastMode==='daily'&&S.modes&&S.modes.da
  return null}
 function renderHome(){if(CLUB)return clubHome();if(S.welcomed===false)return renderWelcome();const me=profile(),L=lastGame(),rs=homeRow('solo'),rp=homeRow('pnp');
  const row=(id,ic,t,sub,x,xi,xl)=>`<div class="hm-r"><button class="hm-m" id="${id}">${icon(ic)}<span><b>${esc(t)}</b><small>${esc(sub)}</small></span></button>${x?`<button class="hm-x" id="${x}" aria-label="${esc(xl)}" title="${esc(xl)}">${icon(xi,24)}</button>`:''}</div>`;
- $('home').innerHTML=`<div class="hm-h"><div><h2 class="hm-t">Euchre IQ</h2><p>${me.name?`Good to see you, ${esc(me.name)}.`:'Play, learn, and keep score.'}</p></div><button class="hm-av" id="hmMe" aria-label="Player profile"><span aria-hidden="true">${AV_OF(me.av)[1]}</span></button></div>`+
+ $('home').innerHTML=`<div class="hm-h"><div><h2 class="hm-t">Euchre IQ</h2><p>${me.name?`Good to see you, ${esc(me.name)}.`:'Play, learn, and keep score.'}</p></div><button class="hm-av" id="hmMe" aria-label="Player profile">${courtArt(me.av)}</button></div>`+
   (L?`<button class="hm-go" id="hmGo">${icon(L.m==='daily'?'daily':L.m,30)}<span><b>${esc(L.t)}</b><small>${esc(L.s)}</small></span></button>`:'')+
   `<section class="hm-p" aria-labelledby="hmPlayT"><h2 id="hmPlayT">Play</h2>${row('hmSolo','solo',rs.t,rs.s,'hmSoloX','gear',rs.x)}${row('hmPnp','pnp',rp.t,rp.s,'hmPnpX','gear',rp.x)}${row('hmDaily','daily','Daily deal',dailyRow(),'hmDailyX','info','About the daily deal')}`+
   `<div class="hm-r off"><button class="hm-m" id="hmOnline" aria-disabled="true">${icon('online')}<span><b>Online multiplayer</b><small>Coming soon</small></span>${icon('lock',20)}</button></div></section>`+
@@ -3129,7 +3164,7 @@ $('home').addEventListener('input',e=>{if(!setupOn||!draft)return;const ds=e.tar
 
 
 // Euchre IQ • the club table
-const CLUB=typeof document!=='undefined'&&!!document.createElement&&!!document.documentElement?.style?.setProperty&&!!document.querySelector?.('link[href="club.css"],meta[name="mobile-web-app-capable"]');
+const CLUB=typeof document!=='undefined'&&!!document.createElement&&!!document.documentElement?.style?.setProperty&&!!document.querySelector?.('link[href^="club.css"],meta[name="mobile-web-app-capable"]');
 const cgPaths={
  person:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/>',
  dial:'<path d="M9 4l1-2h4l1 2 2 1 2.4-.3 2 3.5-1.4 2v3.6l1.4 2-2 3.5L17 19l-2 1-1 2h-4l-1-2-2-1-2.4.3-2-3.5 1.4-2v-3.6l-1.4-2 2-3.5L7 5Z"/><circle cx="12" cy="12" r="3.6"/>',
@@ -3169,7 +3204,7 @@ function clubHome(){
  const name=me.name||'Guest',iq=iqNow(),paused=['auto','warn'].includes(coachingOf(S)),r=dailyBook()[localDate()]?.first;
  const dash=`<span class="suitRule" aria-hidden="true"><i></i>♠ <b>♥</b> ♣ <b>♦</b><i></i></span>`;
  const nav=[['hmLearn','notebook','Learn'],['hmKeeper','scores','Scorekeeper'],['hmIq','iq','My IQ'],['hmStats','stats','Stats']];
- $('home').innerHTML=`<div class="lobbyHead"><button id="hmMe"><span class="round">${S.profile?.av?AV_OF(me.av)[1]:ci('person',20)}</span><span>${esc(name)}<small>${paused?'IQ paused':iq.iq!=null?'IQ '+Math.round(iq.iq):'Player profile'}</small></span></button><div>${handsKept.length?`<button class="round" id="hmPast" title="Recent hands" aria-label="Recent hands">${ci('rewind',21)}</button>`:''}<button class="round" id="hmSound"></button><button id="hmSettings" aria-label="Settings" class="round">${ci('dial',22)}</button></div></div>
+ $('home').innerHTML=`<div class="lobbyHead"><button id="hmMe" aria-label="Player profile, ${esc(name)}, ${AV_OF(me.av).name}"><span class="round portraitRound">${courtArt(me.av)}</span><span>${esc(name)}<small>${paused?'IQ paused':iq.iq!=null?'IQ '+Math.round(iq.iq):'Player profile'}</small></span></button><div>${handsKept.length?`<button class="round" id="hmPast" title="Recent hands" aria-label="Recent hands">${ci('rewind',21)}</button>`:''}<button class="round" id="hmSound"></button><button id="hmSettings" aria-label="Settings" class="round">${ci('dial',22)}</button></div></div>
  <div class="lobby">
  <div class="insignia">${fanArt()}${clubMark}${dash}</div>
  <div class="lobbyActions"><div class="bigGold">
@@ -3241,8 +3276,6 @@ function clubTable(V,U,plays){
  }
  for(const r of [1,2,3,0]){
   const p=(me+r)%4,e=r?$('seat'+r):$('me');
-  const av=r?e.querySelector('.av'):$('meav');
-  if(av&&av.textContent&&!S.profile?.av){av.innerHTML=ci('person',18)}
   if(V.dealer===p){const d=e.querySelector('.bd');if(d){d.classList.add('coin');d.textContent='D';d.title='Dealer';d.setAttribute('aria-label','Dealer');d.setAttribute('role','img');e.querySelector('.nm').append(d)}}
   const mk=e.querySelector('.bd.mk');if(mk&&V.maker===p)mk.remove();
   const backs=e.querySelectorAll('.backs i');
